@@ -64,6 +64,9 @@ export default {
   introPhotos: ['IMG_3317', 'IMG_0923', 'IMG_2737', 'IMG_6768', 'IMG_8563',
     'IMG_3107', 'IMG_4380_Original', 'P5180048', 'IMG_1129', 'IMG_8110'].map((n) => photo(n)),
 
+  // 桌機版邀請文字旁邊的大照片（手機、平板不顯示）
+  heroPhoto: photo('IMG_0923'),
+
   // 背景音樂放在 public/music/，檔案不存在時音樂按鈕會自動隱藏
   music: 'music/bgm.mp3',
 

@@ -6,7 +6,6 @@ import HeroSection from './components/HeroSection.vue'
 import CountdownSection from './components/CountdownSection.vue'
 import GallerySection from './components/GallerySection.vue'
 import EventInfo from './components/EventInfo.vue'
-import RsvpForm from './components/RsvpForm.vue'
 import MusicToggle from './components/MusicToggle.vue'
 import FloralDivider from './components/FloralDivider.vue'
 import config from './config.js'
@@ -48,8 +47,6 @@ function openInvitation() {
     <GallerySection />
     <FloralDivider />
     <EventInfo />
-    <FloralDivider />
-    <RsvpForm />
     <footer>
       <img class="bouquet" :src="'decor/hydrangea.webp'" alt="" v-reveal />
       <p class="thanks">Thank you</p>

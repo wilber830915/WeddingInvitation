@@ -3,13 +3,15 @@ import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import config from '../config.js'
+import { device, reducedMotion as reduced } from '../device.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
 // active = 喜帖已打開，開始播放進場動畫
 const props = defineProps({ active: Boolean })
 
-// 周圍小圖的位置（相對畫面 %）、寬度（vw）、比例、景深 d（滑鼠視差的移動量 px，越大動越多）
+// 周圍小圖的位置（相對畫面 %）、寬度、比例、景深 d（滑鼠視差的移動量 px，越大動越多）
+// 寬度單位：桌機、手機用 vw；平板用 vmin，直式橫式都不會擠到中間主圖
 // 中間那張主圖另外處理，這裡只放周圍的圖
 const desktopLayout = [
   { l: 5, t: 7, w: 15, r: '4/3', d: 38 },
@@ -32,15 +34,24 @@ const mobileLayout = [
   { l: 68, t: 77, w: 28, r: '3/4' },
 ]
 
-const mq = window.matchMedia('(max-width: 767px), (hover: none)')
-const isMobile = ref(mq.matches)
-const syncMq = () => (isMobile.value = mq.matches)
+// 平板：主圖在中間（約 40vmin 寬），周圍 7 張貼著四個角和左右兩側
+const tabletLayout = [
+  { l: 4, t: 6, w: 24, r: '4/3' },
+  { l: 34, t: 3, w: 12, r: '1/1' },
+  { l: 72, t: 5, w: 22, r: '3/4' },
+  { l: 2, t: 40, w: 16, r: '3/4' },
+  { l: 82, t: 42, w: 16, r: '1/1' },
+  { l: 6, t: 74, w: 22, r: '1/1' },
+  { l: 74, t: 76, w: 22, r: '4/3' },
+]
+const layouts = { mobile: mobileLayout, tablet: tabletLayout, desktop: desktopLayout }
+const unit = computed(() => (device.value === 'tablet' ? 'vmin' : 'vw'))
 
 // 第一張當中間主圖，其餘輪流填到周圍；可在 config.introPhotos 另外指定
 const pool = (config.introPhotos?.length ? config.introPhotos : config.photos).map((p) => p.src ?? p)
 const heroSrc = pool[0]
 const tiles = computed(() =>
-  (isMobile.value ? mobileLayout : desktopLayout).map((pos, i) => {
+  layouts[device.value].map((pos, i) => {
     // 往下捲時從中心往外飄：用圖片中心相對畫面中心的方向算出飄走的距離（vh）
     const cx = pos.l + pos.w / 2
     const cy = pos.t + 8
@@ -51,9 +62,8 @@ const tiles = computed(() =>
 const root = ref(null)
 let ctx = null
 let entered = false
-const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// ── 建立所有動畫（版面切換電腦/手機時會整個重建）──
+// ── 建立所有動畫（切換手機/平板/桌機版面時會整個重建）──
 function build() {
   ctx?.revert()
   ctx = gsap.context((self) => {
@@ -96,8 +106,8 @@ function build() {
 
     if (reduced) return
 
-    if (isMobile.value) {
-      // 手機：沒有滑鼠，每張圖各自緩慢漂浮
+    if (device.value !== 'desktop') {
+      // 手機、平板：沒有滑鼠，每張圖各自緩慢漂浮
       ;[...floats, ...q('.hero-float')].forEach((node, i) => {
         gsap.to(node, {
           x: gsap.utils.random(-5, 5),
@@ -157,7 +167,7 @@ function playEnter() {
 }
 
 watch(() => props.active, (v) => v && playEnter())
-watch(isMobile, async () => {
+watch(device, async () => {
   await nextTick() // 等 Vue 換好版面再重建動畫
   build()
   if (entered) {
@@ -167,27 +177,23 @@ watch(isMobile, async () => {
 })
 
 onMounted(() => {
-  mq.addEventListener('change', syncMq)
   build()
   if (props.active) playEnter()
 })
-onBeforeUnmount(() => {
-  mq.removeEventListener('change', syncMq)
-  ctx?.revert()
-})
+onBeforeUnmount(() => ctx?.revert())
 </script>
 
 <template>
-  <div ref="root" class="intro" :class="{ mobile: isMobile }">
+  <div ref="root" class="intro" :class="device">
     <div class="stage">
       <div class="tint"></div>
 
       <!-- 周圍小圖：tile 管捲動淡出 → float 管滑鼠/漂浮 → img 管進場 -->
       <div
         v-for="(t, i) in tiles"
-        :key="(isMobile ? 'm' : 'd') + i"
+        :key="device + i"
         class="tile"
-        :style="{ left: t.l + '%', top: t.t + '%', width: t.w + 'vw' }"
+        :style="{ left: t.l + '%', top: t.t + '%', width: t.w + unit }"
       >
         <div class="float">
           <img :src="t.src" alt="" :style="{ aspectRatio: t.r }" />
@@ -273,6 +279,10 @@ h1 em { color: var(--blush); font-size: 0.75em; }
 
 .mobile .hero-wrap { width: 46vw; }
 .mobile h1 { font-size: clamp(2rem, 10vw, 2.8rem); }
+
+/* 平板：用 vmin 算大小，橫放時主圖不會超出畫面高度 */
+.tablet .hero-wrap { width: 40vmin; }
+.tablet h1 { font-size: clamp(2.4rem, 6.5vmin, 3.4rem); }
 
 /* ── 捲動提示 ── */
 .hint-wrap {

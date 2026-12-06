@@ -1,6 +1,8 @@
 <script setup>
 import { computed } from 'vue'
 import config from '../config.js'
+import { device } from '../device.js'
+import HeroPhoto from './HeroPhoto.vue'
 
 const d = new Date(config.date)
 const dateText = computed(() =>
@@ -10,26 +12,31 @@ const dotDate = `${d.getFullYear()} . ${String(d.getMonth() + 1).padStart(2, '0'
 </script>
 
 <template>
-  <section class="hero">
-    <img class="bouquet" :src="'decor/hydrangea-white-purple.webp'" alt="" v-reveal />
-    <p class="eyebrow" v-reveal>WE ARE GETTING MARRIED</p>
-    <h2 v-reveal>{{ config.groom.name }} <span>&amp;</span> {{ config.bride.name }}</h2>
-    <p class="dot-date" v-reveal>{{ dotDate }}</p>
-    <div class="text" v-reveal>
-      <p v-for="line in config.invitationText" :key="line">{{ line }}</p>
-    </div>
-    <p class="date-zh" v-reveal>{{ dateText }}</p>
+  <section class="hero" :class="{ split: device === 'desktop' && config.heroPhoto }">
+    <!-- 桌機：左邊大照片、右邊文字；手機、平板只有文字 -->
+    <HeroPhoto v-if="device === 'desktop' && config.heroPhoto" />
 
-    <!-- 雙方家長 -->
-    <div class="parents" v-reveal>
-      <div>
-        <p class="side">男方家長</p>
-        <p v-for="n in config.parents.groom" :key="n" class="names">{{ n }}</p>
+    <div class="body">
+      <img class="bouquet" :src="'decor/hydrangea-white-purple.webp'" alt="" v-reveal />
+      <p class="eyebrow" v-reveal>WE ARE GETTING MARRIED</p>
+      <h2 v-reveal>{{ config.groom.name }} <span>&amp;</span> {{ config.bride.name }}</h2>
+      <p class="dot-date" v-reveal>{{ dotDate }}</p>
+      <div class="text" v-reveal>
+        <p v-for="line in config.invitationText" :key="line">{{ line }}</p>
       </div>
-      <span class="divider" />
-      <div>
-        <p class="side">女方家長</p>
-        <p v-for="n in config.parents.bride" :key="n" class="names">{{ n }}</p>
+      <p class="date-zh" v-reveal>{{ dateText }}</p>
+
+      <!-- 雙方家長 -->
+      <div class="parents" v-reveal>
+        <div>
+          <p class="side">男方家長</p>
+          <p v-for="n in config.parents.groom" :key="n" class="names">{{ n }}</p>
+        </div>
+        <span class="divider" />
+        <div>
+          <p class="side">女方家長</p>
+          <p v-for="n in config.parents.bride" :key="n" class="names">{{ n }}</p>
+        </div>
       </div>
     </div>
   </section>
@@ -56,4 +63,25 @@ h2 span { font-family: var(--serif-en); font-style: italic; color: var(--blush);
 .parents .names { letter-spacing: 0.2em; line-height: 1.9; } /* 一行一位 */
 .divider { width: 1px; background: var(--line); }
 .date-zh { display: inline-block; padding: 6px 20px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); letter-spacing: 0.2em; }
+
+/* ── 平板：字放大一點 ── */
+@media (min-width: 768px) {
+  .hero { padding-top: 48px; }
+  .bouquet { width: 260px; }
+  h2 { font-size: 2.4rem; }
+  .dot-date { font-size: 1.8rem; }
+  .text { font-size: 1.1rem; }
+}
+
+/* ── 桌機：照片 + 文字兩欄 ── */
+@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+  .hero.split {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 88px;
+    align-items: center;
+    padding-top: 96px;
+  }
+  h2 { font-size: 2.7rem; }
+}
 </style>

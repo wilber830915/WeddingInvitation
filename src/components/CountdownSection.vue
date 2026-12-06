@@ -49,4 +49,15 @@ const units = computed(() => {
 .num { font-family: var(--serif-en); font-size: 2.2rem; color: var(--sage-dark); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .label { font-size: 0.8rem; color: var(--muted); }
 .done { font-size: 1.2rem; color: var(--sage-dark); }
+
+@media (min-width: 768px) {
+  .grid { max-width: 640px; margin: 0 auto; gap: 20px; }
+  .cell { padding: 24px 8px; border-radius: 20px; }
+  .num { font-size: 3rem; }
+  .label { font-size: 0.9rem; letter-spacing: 0.2em; }
+}
+@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+  .grid { max-width: 760px; gap: 28px; }
+  .num { font-size: 3.6rem; }
+}
 </style>

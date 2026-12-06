@@ -67,6 +67,19 @@ section {
 .btn.ghost:hover { background: var(--sage-dark); color: #fff; }
 .btn:disabled { opacity: 0.6; cursor: wait; transform: none; }
 
+/* ── 平板：內容放寬 ── */
+@media (min-width: 768px) {
+  section { max-width: 760px; padding: 96px 40px; }
+  .section-title { font-size: 3rem; }
+  .section-sub { margin-bottom: 48px; }
+}
+/* ── 桌機：再放寬，讓照片有空間 ── */
+@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+  section { max-width: 1160px; padding: 128px 56px; }
+  .section-title { font-size: 3.6rem; }
+  .section-sub { margin-bottom: 64px; }
+}
+
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.9s ease, transform 0.9s ease; }
 .reveal.revealed { opacity: 1; transform: none; }
 
