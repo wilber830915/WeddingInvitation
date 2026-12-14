@@ -7,7 +7,8 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "photos": "node scripts/convert-photos.mjs"
+    "photos": "node scripts/convert-photos.mjs",
+    "map": "node scripts/make-maps.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",

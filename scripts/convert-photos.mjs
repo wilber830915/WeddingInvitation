@@ -6,6 +6,7 @@
 //  - 依照片裡記錄的方向自動轉正
 //  - 縮成長邊 1280px、轉成 WebP，存到 public/photos/，檔名沿用原檔名
 //    例如 Image/IMG_0295.HEIC → public/photos/IMG_0295.webp
+//  - 另外做一張 240px 的小縮圖到 public/photos/thumbs/（地圖旁的地點清單用）
 //  - 已經轉過、而且原檔沒改過的照片會跳過，所以重跑很快
 //
 //  也可以指定其他資料夾：npm run photos -- 來源資料夾 輸出資料夾
@@ -24,6 +25,16 @@ if (!fs.existsSync(srcDir)) {
   process.exit(1)
 }
 fs.mkdirSync(outDir, { recursive: true })
+const thumbDir = path.join(outDir, 'thumbs')
+fs.mkdirSync(thumbDir, { recursive: true })
+const THUMB = 240 // 縮圖邊長（正方形裁切）
+
+// 從轉好的大圖做縮圖；縮圖比大圖新就跳過
+async function makeThumb(big) {
+  const thumb = path.join(thumbDir, path.basename(big))
+  if (fs.existsSync(thumb) && fs.statSync(thumb).mtimeMs >= fs.statSync(big).mtimeMs) return
+  await sharp(big).resize(THUMB, THUMB, { fit: 'cover', position: 'attention' }).webp({ quality: 70 }).toFile(thumb)
+}
 
 const files = fs.readdirSync(srcDir).filter((f) => /\.(heic|heif|jpe?g|png)$/i.test(f)).sort()
 let made = 0
@@ -37,6 +48,7 @@ for (const file of files) {
   if (fs.existsSync(out) && fs.statSync(out).mtimeMs >= fs.statSync(src).mtimeMs) {
     skipped++
     totalKB += fs.statSync(out).size / 1024
+    await makeThumb(out)
     continue
   }
 
@@ -51,6 +63,7 @@ for (const file of files) {
     .webp({ quality: QUALITY })
     .toFile(out)
 
+  await makeThumb(out)
   const kb = fs.statSync(out).size / 1024
   totalKB += kb
   made++

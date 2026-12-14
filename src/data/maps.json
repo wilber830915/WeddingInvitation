@@ -1,0 +1,60 @@
+{
+  "taiwan": {
+    "name": "台灣",
+    "bounds": {
+      "west": 119.3,
+      "east": 122.1,
+      "south": 21.85,
+      "north": 25.35
+    },
+    "width": 830,
+    "height": 1125,
+    "levels": [
+      1,
+      300,
+      800,
+      1400,
+      2000,
+      2600,
+      3200
+    ],
+    "layers": [
+      "map/taiwan/layer-0.webp",
+      "map/taiwan/layer-1.webp",
+      "map/taiwan/layer-2.webp",
+      "map/taiwan/layer-3.webp",
+      "map/taiwan/layer-4.webp",
+      "map/taiwan/layer-5.webp",
+      "map/taiwan/layer-6.webp"
+    ]
+  },
+  "japan": {
+    "name": "日本",
+    "bounds": {
+      "west": 132.2,
+      "east": 140.9,
+      "south": 33,
+      "north": 37.3
+    },
+    "width": 900,
+    "height": 540,
+    "levels": [
+      1,
+      300,
+      800,
+      1400,
+      2000,
+      2600,
+      3200
+    ],
+    "layers": [
+      "map/japan/layer-0.webp",
+      "map/japan/layer-1.webp",
+      "map/japan/layer-2.webp",
+      "map/japan/layer-3.webp",
+      "map/japan/layer-4.webp",
+      "map/japan/layer-5.webp",
+      "map/japan/layer-6.webp"
+    ]
+  }
+}

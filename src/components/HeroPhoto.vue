@@ -14,9 +14,10 @@ let ctx = null
 onMounted(() => {
   if (reducedMotion) return
   ctx = gsap.context((self) => {
-    const frame = self.selector('.frame')
-    const img = self.selector('img')
-    const deco = self.selector('.deco')
+    const q = gsap.utils.selector(root.value)
+    const frame = q('.frame')
+    const img = q('img')
+    const deco = q('.deco')
 
     // 揭開：遮罩由下往上打開，照片同時從放大縮回
     gsap

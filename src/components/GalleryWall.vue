@@ -36,8 +36,9 @@ let ctx = null
 onMounted(() => {
   if (reducedMotion) return
   ctx = gsap.context((self) => {
+    const q = gsap.utils.selector(root.value)
     // 欄位視差
-    self.selector('.col').forEach((col, c) => {
+    q('.col').forEach((col, c) => {
       gsap.fromTo(
         col,
         { y: -DRIFT[c] },
@@ -50,9 +51,9 @@ onMounted(() => {
     })
 
     // 照片揭開：同一時間進畫面的幾張一起，依序錯開
-    const cards = self.selector('.card')
+    const cards = q('.card')
     gsap.set(cards, { clipPath: 'inset(100% 0% 0% 0%)' })
-    gsap.set(self.selector('.card img'), { scale: 1.3 })
+    gsap.set(q('.card img'), { scale: 1.3 })
     ScrollTrigger.batch(cards, {
       start: 'top 92%',
       once: true,
