@@ -36,6 +36,7 @@ const cover = ref(null)
 const lid = ref(null)
 const corners = ref([])
 const label = ref(null)
+const ARM_INDEX = { up: 0, down: 1, left: 2, right: 3 } // bands / arms 陣列裡的順序（跟畫的順序無關）
 const bands = ref([]) // 上、下、左、右四段綁帶（外層：位置和角度）
 const arms = ref([]) // 每段裡面的緞帶本身（拉的時候移動這層）
 const bow = ref(null)
@@ -202,15 +203,19 @@ onBeforeUnmount(() => {
       <img :ref="(n) => (corners[1] = n)" class="corner br" :src="'decor/hydrangea.webp'" alt="" />
 
       <!-- 十字綁帶：從結往上下左右伸出四段，同一張圖轉不同角度。
-           外層 .band 負責位置和角度，內層 .arm 才是緞帶本身（拉的時候往結的方向移動） -->
-      <div
-        v-for="(dir, i) in ['up', 'down', 'left', 'right']"
-        :key="dir"
-        :ref="(n) => (bands[i] = n)"
-        class="band"
-        :class="dir"
-      >
-        <RibbonArm :ref="(c) => (arms[i] = c?.$el)" />
+           外層 .band 負責位置和角度，內層 .arm 才是緞帶本身（拉的時候往結的方向移動）
+           - 橫的先畫、直的後畫：直的緞帶壓在橫的上面，交叉處看起來是一條綁在另一條上，不會兩條邊線疊在一起
+           - 陰影加在外層 .bands 上，四段合成一個形狀只投一次影，交叉處不會出現深色的接縫 -->
+      <div class="bands">
+        <div
+          v-for="dir in ['left', 'right', 'up', 'down']"
+          :key="dir"
+          :ref="(n) => (bands[ARM_INDEX[dir]] = n)"
+          class="band"
+          :class="dir"
+        >
+          <RibbonArm :ref="(c) => (arms[ARM_INDEX[dir]] = c?.$el)" />
+        </div>
       </div>
 
       <!-- 盒蓋上的標籤 -->
@@ -292,13 +297,20 @@ onBeforeUnmount(() => {
   --arm-w: calc(var(--bow-w) * 0.38);
   /* 要比 V 字末端（約 0.7 倍寬）長，才藏得住 */
   --hide: calc(var(--arm-w) * 0.9);
+  /* 多伸過結一點點，上下（左右）兩段在中間互相蓋住，不會因為像素取整露出細縫 */
+  --over: 2px;
   position: absolute;
   left: 50%;
   top: calc(var(--bow-y) - var(--len));
   width: var(--arm-w);
-  height: var(--len);
+  height: calc(var(--len) + var(--over));
   margin-left: calc(var(--arm-w) / -2);
-  transform-origin: 50% 100%;
+  transform-origin: 50% calc(100% - var(--over));
+}
+.bands {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   filter: drop-shadow(0 2px 4px rgba(73, 107, 165, 0.18));
 }
 .band.up { --len: calc(var(--bow-y) + var(--hide)); }

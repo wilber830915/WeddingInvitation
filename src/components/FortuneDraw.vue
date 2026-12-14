@@ -6,8 +6,10 @@
 <script setup>
 import { ref, shallowRef, computed, nextTick } from 'vue'
 import { gsap } from 'gsap'
-import { fortune, nextFortune, storyTitle, thumb, zhNumber, STORY_PLACEHOLDER } from '../data/places.js'
+import { priority } from '../data/preload.js'
+import { fortune, nextFortune, upcomingFortune, storyTitle, thumb, zhNumber, STORY_PLACEHOLDER } from '../data/places.js'
 import { reducedMotion } from '../device.js'
+import LoadingImg from './LoadingImg.vue'
 
 const emit = defineEmits(['explore'])
 
@@ -77,6 +79,7 @@ async function redraw() {
     await gsap.to(root.value.querySelector('.card'), { autoAlpha: 0, y: -30, rotationX: 35, transformPerspective: 1200, duration: 0.4, ease: 'power2.in' })
   }
   f.value = nextFortune()
+  priority(upcomingFortune().place.photos) // 再下一支的照片先載
   photoIdx.value = 0
   drawn.value = false
   busy.value = false
@@ -142,7 +145,8 @@ async function redraw() {
       </div>
 
       <figure class="photo reveal-item">
-        <img :src="p.photos[photoIdx]" :alt="p.name" />
+        <!-- 照片還沒載好時顯示載入動畫 -->
+        <LoadingImg class="main" :src="p.photos[photoIdx]" :alt="p.name" />
         <div v-if="p.photos.length > 1" class="thumbs">
           <button
             v-for="(src, i) in p.photos"
@@ -263,14 +267,14 @@ async function redraw() {
   font-weight: 600;
 }
 .photo { margin: 0; padding: 14px 14px 0; }
-.photo > img {
-  width: 100%;
+/* 照片框：固定 4:5，載入中時也先佔好位置 */
+.photo > .limg {
   aspect-ratio: 4 / 5;
-  object-fit: cover;
+  height: auto;
   border-radius: 14px;
-  display: block;
   background: var(--cream);
 }
+.photo :deep(img.main) { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumbs { display: flex; gap: 6px; margin-top: 8px; }
 .thumbs button { width: 44px; height: 44px; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; cursor: pointer; opacity: 0.6; background: none; }
 .thumbs button.on { border-color: var(--sage-dark); opacity: 1; }
