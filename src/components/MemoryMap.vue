@@ -14,6 +14,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import maps from '../data/maps.json'
 import { places, baiyueCount, STEP, thumb } from '../data/places.js'
 import { device, reducedMotion } from '../device.js'
+import LoadingImg from './LoadingImg.vue'
+import { priority } from '../data/preload.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -103,6 +105,7 @@ const shot = ref(null)
 const closeBtn = ref(null)
 
 function openPlace(p) {
+  priority(p.photos) // 還沒預先載到的話，插隊先載這個地點的照片
   burst(p)
   current.value = p
   hot.value = p
@@ -143,7 +146,7 @@ watch(open, async (v) => {
 // 換地點 / 換照片：照片淡入
 watch([current, photoIdx], () => {
   if (reducedMotion || !open.value || !shot.value) return
-  gsap.fromTo(shot.value, { autoAlpha: 0, scale: 1.04 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'power2.out' })
+  gsap.fromTo(shot.value.$el, { autoAlpha: 0, scale: 1.04 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'power2.out' })
 }, { flush: 'post' })
 
 // ── 動畫 ──
@@ -387,7 +390,7 @@ onBeforeUnmount(() => {
             @mouseenter="hot = p"
             @mouseleave="hot = null"
           >
-            <img :src="thumb(p.photos[0])" alt="" loading="lazy" decoding="async" />
+            <LoadingImg class="main" :src="thumb(p.photos[0])" :spinner="false" loading="lazy" decoding="async" />
             <span class="no">{{ String(i + 1).padStart(2, '0') }}</span>
             <span class="nm">{{ p.name }}</span>
             <span class="el">{{ elevText(p) }}<template v-if="p.photos.length > 1"> · {{ p.photos.length }} 張</template></span>
@@ -415,7 +418,8 @@ onBeforeUnmount(() => {
             </div>
 
             <figure class="frame">
-              <img ref="shot" :src="current.photos[photoIdx]" :alt="current.name" />
+              <!-- 照片還沒載好時顯示載入動畫 -->
+              <LoadingImg ref="shot" class="main" :src="current.photos[photoIdx]" :alt="current.name" />
             </figure>
 
             <div v-if="current.photos.length > 1" class="thumbs">
@@ -695,7 +699,8 @@ onBeforeUnmount(() => {
   box-shadow: 0 6px 18px rgba(63, 74, 60, 0.08);
   transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.3s, box-shadow 0.3s;
 }
-.spot img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 11px; display: block; background: var(--cream); }
+.spot > .limg { aspect-ratio: 1; height: auto; border-radius: 11px; background: var(--cream); }
+.spot :deep(img.main) { width: 100%; height: 100%; object-fit: cover; display: block; }
 .spot .no { font-family: var(--serif-en); font-size: 0.75rem; letter-spacing: 0.15em; color: var(--sage); margin-top: 6px; line-height: 1.2; }
 .spot .nm { font-size: 0.95rem; letter-spacing: 0.12em; font-weight: 600; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spot .el { font-family: var(--serif-en); font-size: 0.78rem; color: var(--muted); letter-spacing: 0.05em; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -766,7 +771,7 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   background: var(--cream);
 }
-.frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.frame :deep(img.main) { width: 100%; height: 100%; object-fit: contain; display: block; }
 .thumbs { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
 .thumbs button { width: 42px; height: 42px; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; cursor: pointer; opacity: 0.6; background: none; }
 .thumbs button.on { border-color: var(--sage-dark); opacity: 1; }

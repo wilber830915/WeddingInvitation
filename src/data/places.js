@@ -83,8 +83,15 @@ function makeFortune() {
 
 // 這次頁面的第一支籤
 export const fortune = makeFortune()
-// 再抽一支
-export const nextFortune = makeFortune
+
+// 先排好下一支（照片可以先載），按「再抽一支」就拿這支，再排下一支
+let upcoming = makeFortune()
+export const upcomingFortune = () => upcoming
+export function nextFortune() {
+  const f = upcoming
+  upcoming = makeFortune()
+  return f
+}
 
 // 1 ~ 99 轉成國字（第十四籤）
 export function zhNumber(n) {
