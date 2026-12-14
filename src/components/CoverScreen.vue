@@ -32,6 +32,29 @@ function stretchTail(d, len) {
   })
 }
 
+// 中間的結被勒緊：左上那段被抽進結裡時，結的左邊往內縮、上下也收緊。
+// 不是只動結本身（結和旁邊的緞帶會裂開），而是以結為中心「擠」一個範圍：
+// 範圍裡所有的點（結、旁邊緞帶的末端、邊線）都照同一個規則移動，接縫永遠對得上；
+// 離結越遠動得越少，結的右半邊不動。
+const KNOT = { x: 509, y: 440, r: 125 } // 結的中心（插圖座標）、影響範圍
+const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
+function pinch(d, k) {
+  const nums = d.match(/-?\d*\.?\d+/g).map(Number)
+  const out = []
+  for (let i = 0; i < nums.length; i += 2) {
+    const x = nums[i]
+    const y = nums[i + 1]
+    const dx = x - KNOT.x
+    const dy = y - KNOT.y
+    const near = Math.exp(-(dx * dx + dy * dy) / (KNOT.r * KNOT.r)) // 離結越近越接近 1
+    const left = smooth((KNOT.x + 30 - x) / 90) // 只擠左邊：結的右半邊是 0
+    const a = k * near * left
+    out.push((x - dx * 0.45 * a).toFixed(2), (y - dy * 0.32 * a).toFixed(2))
+  }
+  let n = 0
+  return d.replace(/-?\d*\.?\d+/g, () => out[n++])
+}
+
 const cover = ref(null)
 const lid = ref(null)
 const corners = ref([])
@@ -90,7 +113,15 @@ function buildPullTimeline() {
   part('.tail-r').forEach((node) => {
     pullTl.to(node, { attr: { d: stretchTail(node.getAttribute('d'), len) } }, 0)
   })
+  // 結被勒緊：結、附近的緞帶、邊線一起往結的左邊擠（拉回去時也跟著鬆開）
+  const squeezed = [...part('.static path'), ...part('.loop-tl')].map((node) => ({ node, d: node.getAttribute('d') }))
+  const tight = { k: 0 }
   pullTl
+    .to(tight, {
+      k: 1,
+      onUpdate: () => squeezed.forEach(({ node, d }) => node.setAttribute('d', pinch(d, tight.k))),
+    }, 0)
+    .to(part('.knot-shade'), { opacity: 1 }, 0)
     // 左上的圈：被抽進結裡，越拉越小，最後淡掉
     .to(part('.loop-tl'), { scale: 0.1, rotation: 18, svgOrigin: LOOP_PIVOT }, 0)
     .to(part('.loop-tl'), { opacity: 0, duration: 0.3 }, 0.7)

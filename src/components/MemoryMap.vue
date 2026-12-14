@@ -15,6 +15,7 @@ import maps from '../data/maps.json'
 import { places, baiyueCount, STEP, thumb } from '../data/places.js'
 import { device, reducedMotion } from '../device.js'
 import LoadingImg from './LoadingImg.vue'
+import CloudSky from './CloudSky.vue'
 import { priority } from '../data/preload.js'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -177,18 +178,45 @@ watch(region, async () => {
   showList(0.35)
 })
 
-// 地形先壓平、圖釘藏起來 → 隆起、圖釘一個個落下
+// 地形先壓平、等高線和圖釘藏起來
 function prepRise(scene) {
   gsap.set(scene.querySelector('.board'), { '--rise': 0 })
-  gsap.set(scene.querySelectorAll('.pin'), { autoAlpha: 0 })
+  gsap.set(scene.querySelectorAll('.layer'), { autoAlpha: 0, '--fall': '90px' })
+  gsap.set(scene.querySelectorAll('.pin, .pin-shadow'), { autoAlpha: 0 })
 }
-function playRise(scene, delay = 0) {
+// 等高線從空中一層一層落下疊起來（由低到高）→ 地形隆起 → 圖釘一個個落下
+// fly：第一次出現時，鏡頭從高空往下拉（先從正上方俯看、地圖很小，再拉近、傾斜成立體）
+function playRise(scene, delay = 0, fly = false) {
   const q = gsap.utils.selector(scene)
-  return gsap
-    .timeline({ delay })
-    .to(q('.board'), { '--rise': 1, duration: 1.6, ease: 'power3.out' })
-    .fromTo(q('.pin .drop'), { y: -60 }, { y: 0, duration: 0.8, ease: 'bounce.out', stagger: 0.05 }, 0.8)
-    .to(q('.pin'), { autoAlpha: 1, duration: 0.15, stagger: 0.05 }, 0.8)
+  const tl = gsap.timeline({ delay })
+  const t = fly ? 0.5 : 0 // 鏡頭下降時，等高線晚一點開始疊
+  if (fly) {
+    tl.fromTo(q('.board'), { '--cam-rx': '0deg', '--cam-s': 0.42 }, { '--cam-rx': '42deg', '--cam-s': 1, duration: 1.8, ease: 'power3.inOut' }, 0)
+    partClouds(tl)
+  }
+  return tl
+    .to(q('.layer.base'), { autoAlpha: 1, '--fall': '0px', duration: 0.5, ease: 'power2.out' }, t)
+    .to(q('.layer:not(.base)'), { autoAlpha: 1, '--fall': '0px', duration: 0.6, ease: 'back.out(1.4)', stagger: 0.14 }, t + 0.15)
+    .to(q('.board'), { '--rise': 1, duration: 1.4, ease: 'power3.out' }, t + 0.3)
+    .fromTo(q('.pin .drop'), { y: -60 }, { y: 0, duration: 0.8, ease: 'bounce.out', stagger: 0.05 }, t + 1.2)
+    .to(q('.pin'), { autoAlpha: 1, duration: 0.15, stagger: 0.05 }, t + 1.2)
+    .to(q('.pin-shadow'), { autoAlpha: 1, duration: 0.4, stagger: 0.05 }, t + 1.4)
+}
+
+// 整片雲往四周飄散：鏡頭往下穿過雲層，雲離鏡頭近，飄得快、變得大；
+// 海上的雲影離鏡頭遠，飄得慢一點，看起來就有高度差。散完把雲拿掉
+const parted = ref(false)
+function partClouds(tl) {
+  const sky = root.value?.querySelector('.sky')
+  if (!sky) return
+  const clouds = sky.querySelectorAll('.cloud')
+  const shadows = sky.querySelectorAll('.cloud-shadow')
+  const d = (el, k) => +el.dataset[k]
+  const each = { each: 0.05, from: 'center' }
+  tl.to(clouds, { xPercent: (i, el) => d(el, 'dx') * 130, yPercent: (i, el) => d(el, 'dy') * 130, scale: 1.5, duration: 1.6, ease: 'power2.in', stagger: each }, 0.15)
+    .to(shadows, { xPercent: (i, el) => d(el, 'dx') * 70, yPercent: (i, el) => d(el, 'dy') * 70, scale: 1.1, duration: 1.6, ease: 'power2.in', stagger: each }, 0.15)
+    .to([...clouds, ...shadows], { autoAlpha: 0, duration: 0.6, ease: 'power1.in' }, 1.15)
+    .call(() => (parted.value = true), null, 2.2)
 }
 
 // 切換地圖：舊的翻走、新的翻進來，再隆起一次
@@ -252,8 +280,8 @@ onMounted(() => {
       start: 'top 70%',
       once: true,
       onEnter: () => {
-        playRise(root.value.querySelector('.scene'))
-        showList(0.4)
+        playRise(root.value.querySelector('.scene'), 0, true)
+        showList(1.6)
       },
     })
 
@@ -330,6 +358,7 @@ onBeforeUnmount(() => {
             :alt="i === 0 ? `${region.name}地圖` : ''"
             :style="{ '--z': `calc(var(--step) * ${i} * var(--rise))` }"
           />
+          <!-- 鏡頭從高空降下時穿過的雲（平常看不到） -->
 
           <!-- 圖釘：影子貼在地上，圖釘本身反向轉回來，永遠直立面對畫面 -->
           <template v-for="(c, ci) in clusters" :key="c.top.name">
@@ -377,6 +406,9 @@ onBeforeUnmount(() => {
       </div>
     </Transition>
     </div>
+
+    <!-- 第一次出現時蓋住地圖的整片雲，散開後就拿掉 -->
+    <CloudSky v-if="!reducedMotion && !parted" />
 
     <!-- 手機、平板：地圖下面的橫向地點卡片（圖釘太小不好點，用卡片選）；桌機直接點圖釘 -->
     <div v-if="device !== 'desktop'" class="places-wrap">
@@ -522,13 +554,15 @@ onBeforeUnmount(() => {
   --rise: 1;
   --tilt-x: 0;
   --tilt-z: 0;
-  --rx: calc(42deg + var(--tilt-x) * 1deg);
+  --cam-rx: 42deg; /* 鏡頭傾斜角度：0 = 從正上方往下看 */
+  --cam-s: 1; /* 鏡頭遠近：越小越像從高空看 */
+  --rx: calc(var(--cam-rx) + var(--tilt-x) * 1deg);
   --rz: calc(var(--rz0) + var(--tilt-z) * 1deg);
   position: relative;
   width: var(--bw);
   height: calc(var(--bw) * var(--ratio));
   transform-style: preserve-3d;
-  transform: rotateX(var(--rx)) rotateZ(var(--rz));
+  transform: scale(var(--cam-s)) rotateX(var(--rx)) rotateZ(var(--rz));
 }
 /* 立體地圖底下的柔和陰影，讓島看起來浮在海上 */
 .board::before {
@@ -545,7 +579,7 @@ onBeforeUnmount(() => {
   inset: 0;
   width: 100%;
   height: 100%;
-  transform: translateZ(var(--z));
+  transform: translateZ(calc(var(--z) + var(--fall, 0px))); /* --fall：從空中落下前的高度 */
   filter: drop-shadow(0 1px 1px rgba(50, 70, 45, 0.35));
   pointer-events: none;
   user-select: none;

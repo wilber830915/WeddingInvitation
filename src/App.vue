@@ -16,12 +16,17 @@ const music = ref(null)
 
 document.body.classList.add('locked')
 
+// 重新整理時瀏覽器預設會捲回上次的位置；喜帖每次都從封面開始，進去後要從最上面看起
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+window.scrollTo(0, 0)
+
 // 瀏覽器規定要使用者互動後才能播音樂，所以在「拉開緞帶」的瞬間就播放
 function playMusic() {
   music.value?.play()
 }
 // 盒蓋掀起時：解除捲動鎖定、啟動開場動畫
 function openInvitation() {
+  window.scrollTo(0, 0)
   opened.value = true
   document.body.classList.remove('locked')
 }
