@@ -102,15 +102,15 @@ async function redraw() {
           <defs>
             <!-- 筒身：左右暗、中間亮，看起來是圓筒 -->
             <linearGradient id="ft-body" x1="0" x2="1">
-              <stop offset="0" stop-color="#335a73" />
-              <stop offset="0.38" stop-color="#5b8fac" />
-              <stop offset="0.7" stop-color="#4a7d9a" />
-              <stop offset="1" stop-color="#2e536a" />
+              <stop offset="0" stop-color="#34496f" />
+              <stop offset="0.38" stop-color="#7f97c3" />
+              <stop offset="0.7" stop-color="#5b78a8" />
+              <stop offset="1" stop-color="#2f4266" />
             </linearGradient>
             <!-- 筒口裡面：越裡面越暗 -->
             <linearGradient id="ft-inner" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#1d3646" />
-              <stop offset="1" stop-color="#2f5469" />
+              <stop offset="0" stop-color="#1f2c47" />
+              <stop offset="1" stop-color="#34496f" />
             </linearGradient>
           </defs>
           <!-- 由後到前畫：筒口裡面 → 籤 → 筒身（上緣是筒口的前半圈）→ 筒口前緣 -->
@@ -198,7 +198,7 @@ async function redraw() {
   width: 170px;
   height: auto;
   overflow: visible;
-  filter: drop-shadow(0 14px 18px rgba(63, 74, 60, 0.18));
+  filter: drop-shadow(0 14px 18px rgba(61, 86, 132, 0.18));
   animation: sway 3.2s ease-in-out infinite;
   transform-origin: 50% 95%;
 }
@@ -209,23 +209,23 @@ async function redraw() {
   50% { rotate: 2deg; }
 }
 .wood { fill: #ecd9b4; stroke: #c9ad7f; stroke-width: 0.8; }
-.tip { fill: #c8554d; }
+.tip { fill: var(--rose); }
 /* 藍色籤筒 */
-.inner { fill: url(#ft-inner); stroke: #8fb6ca; stroke-width: 2; }
+.inner { fill: url(#ft-inner); stroke: #a9c0e2; stroke-width: 2; }
 .body { fill: url(#ft-body); }
-.rim { fill: none; stroke: #a9cadb; stroke-width: 3; stroke-linecap: round; }
-.band { fill: none; stroke: #8fb6ca; stroke-width: 3; opacity: 0.8; }
-.paper { fill: #c8554d; }
+.rim { fill: none; stroke: #c3d4ee; stroke-width: 3; stroke-linecap: round; }
+.band { fill: none; stroke: #a9c0e2; stroke-width: 3; opacity: 0.8; }
+.paper { fill: var(--rose); }
 .paper-text { fill: #fff6e6; font-size: 14px; text-anchor: middle; dominant-baseline: middle; font-family: var(--serif-zh); font-weight: 600; }
 .tap {
   margin-top: 6px;
   padding: 6px 22px;
-  border-radius: 999px;
-  background: var(--sage-dark);
+  border-radius: var(--radius-pill);
+  background: var(--primary);
   color: #fff;
   letter-spacing: 0.25em;
   font-size: 0.9rem;
-  box-shadow: 0 6px 16px rgba(63, 74, 60, 0.2);
+  box-shadow: 0 6px 16px rgba(61, 86, 132, 0.2);
   transition: transform 0.2s;
 }
 .tube-btn:hover .tap { transform: translateY(-2px); }
@@ -250,10 +250,10 @@ async function redraw() {
   display: grid;
   grid-template-columns: 1fr;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: var(--radius-md);
   background: var(--paper);
   border: 1px solid var(--line);
-  box-shadow: 0 24px 60px rgba(63, 74, 60, 0.14);
+  box-shadow: var(--shadow-lift);
   text-align: left;
 }
 .band {
@@ -261,7 +261,7 @@ async function redraw() {
   align-items: center;
   justify-content: center;
   padding: 8px;
-  background: #c8554d;
+  background: var(--primary);
   color: #fff6e6;
   letter-spacing: 0.5em;
   font-weight: 600;
@@ -271,13 +271,13 @@ async function redraw() {
 .photo > .limg {
   aspect-ratio: 4 / 5;
   height: auto;
-  border-radius: 14px;
+  border-radius: calc(var(--radius-md) - 6px);
   background: var(--cream);
 }
 .photo :deep(img.main) { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumbs { display: flex; gap: 6px; margin-top: 8px; }
-.thumbs button { width: 44px; height: 44px; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; cursor: pointer; opacity: 0.6; background: none; }
-.thumbs button.on { border-color: var(--sage-dark); opacity: 1; }
+.thumbs button { width: 44px; height: 44px; padding: 0; border: 2px solid transparent; border-radius: var(--radius-sm); overflow: hidden; cursor: pointer; opacity: 0.6; background: none; }
+.thumbs button.on { border-color: var(--primary); opacity: 1; }
 .thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .text { position: relative; padding: 20px 22px 22px; display: grid; align-content: start; gap: 6px; }
@@ -291,18 +291,18 @@ async function redraw() {
   padding: 0 10px;
   display: grid;
   place-items: center;
-  border: 3px double #c8554d;
-  border-radius: 12px;
+  border: 3px double var(--rose);
+  border-radius: var(--radius-sm);
   background: rgba(255, 253, 248, 0.95);
-  color: #c8554d;
+  color: var(--rose);
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   rotate: -12deg;
-  box-shadow: 0 6px 14px rgba(200, 85, 77, 0.2);
+  box-shadow: 0 6px 14px rgba(196, 112, 108, 0.22);
 }
 .lead { font-size: 0.85rem; letter-spacing: 0.3em; color: var(--muted); }
-.title { font-size: 1.45rem; line-height: 1.5; letter-spacing: 0.12em; color: var(--sage-dark); font-weight: 600; padding-right: 64px; }
+.title { font-size: 1.45rem; line-height: 1.5; letter-spacing: 0.12em; color: var(--primary); font-weight: 600; padding-right: 64px; }
 .nowrap { white-space: nowrap; }
 .story { margin-top: 6px; line-height: 1.9; }
 .story.empty { color: var(--muted); font-style: italic; opacity: 0.8; }
@@ -314,16 +314,16 @@ async function redraw() {
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 .again {
   padding: 10px 20px;
-  border-radius: 999px;
-  border: 1px solid var(--sage-dark);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--primary);
   background: transparent;
-  color: var(--sage-dark);
+  color: var(--primary);
   font: inherit;
   letter-spacing: 0.2em;
   cursor: pointer;
   transition: background 0.2s, color 0.2s;
 }
-.again:hover { background: var(--sage-dark); color: #fff; }
+.again:hover { background: var(--primary); color: #fff; }
 /* 手機：兩顆按鈕縮小一點，才能排在同一行 */
 @media (max-width: 767px) {
   .actions .again,
@@ -331,9 +331,9 @@ async function redraw() {
 }
 .more {
   padding: 10px 22px;
-  border-radius: 999px;
-  border: 1px solid var(--sage-dark);
-  background: var(--sage-dark);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--primary);
+  background: var(--primary);
   color: #fff;
   font: inherit;
   letter-spacing: 0.2em;

@@ -41,18 +41,18 @@ const units = computed(() => {
 .cell {
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   padding: 16px 4px;
   display: flex;
   flex-direction: column;
 }
-.num { font-family: var(--serif-en); font-size: 2.2rem; color: var(--sage-dark); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.num { font-family: var(--serif-en); font-size: 2.2rem; color: var(--primary); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .label { font-size: 0.8rem; color: var(--muted); }
-.done { font-size: 1.2rem; color: var(--sage-dark); }
+.done { font-size: 1.2rem; color: var(--primary); }
 
 @media (min-width: 768px) {
   .grid { max-width: 640px; margin: 0 auto; gap: 20px; }
-  .cell { padding: 24px 8px; border-radius: 20px; }
+  .cell { padding: 24px 8px; }
   .num { font-size: 3rem; }
   .label { font-size: 0.9rem; letter-spacing: 0.2em; }
 }

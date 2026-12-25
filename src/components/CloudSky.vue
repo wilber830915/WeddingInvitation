@@ -1,11 +1,31 @@
-<!-- 從高空往下看的一整片雲（SVG）：地圖第一次出現時先蓋住整張地圖，
-     MemoryMap.vue 的 partClouds() 再讓每一朵往外飄散，露出底下的地圖
-     - 俯視的雲：中間幾團大的，四周一圈中的、最外圈小的，形狀每朵都不一樣（固定亂數產生）
-     - 每一團：左上受光最白，往右下漸漸帶一點藍灰，團跟團交疊的地方就看得出蓬鬆的凹凸
-     - 海面上的雲影：同樣的形狀、往右下偏移，放在所有雲的下面一層（影子落在海上，不會蓋到別朵雲）
-     - .cloud 的 data-dx / data-dy：散開時往哪個方向飄（從畫面中心往外） -->
+<!-- 從高空往下看的「一層」雲（SVG）：地圖第一次出現時，整片白雲蓋滿海圖面板，
+     MemoryMap.vue 的 partClouds() 用 draw(p) 讓雲散開（p：0 → 1，約 3.6 秒）
+     - 以正中央為中心，整片雲裂成 5 朵（每朵是一塊扇形，角度大小不一），各自往自己的方向飄出畫面，
+       每朵出發的時間、飄的距離都不太一樣，不會一起整齊地動；中間先露出海面
+     - 雲的邊緣：大小不一的圓弧花邊，加上不規則的起伏（固定亂數，每次重整都一樣）
+     - 全部是同一層、同一個顏色：還沒散開、互相重疊的地方看不到接縫，雲跟雲之間沒有陰影
+     - 海面上的雲影：同樣的形狀往右下偏移、模糊，放在地圖下面（只落在海上，不會蓋到島）
+     - 雲朝右下的裂邊：很淡的藍色內陰影（散開後才出現，重疊時不會變成接縫） -->
 <script setup>
-// 固定的亂數（每次重新整理雲的形狀都一樣）
+import { ref, onMounted, onBeforeUnmount } from 'vue'
+
+const CLOUD = '#FBFCFF'
+const SHADOW = '#0B45A8'
+const RIM = '#B4C9EE'
+const RIM_STEPS = 8
+
+// 5 朵雲的裂縫角度（度，0 = 往右、順時針）：間隔不平均，看起來比較自然
+const CRACKS = [-104, -38, 40, 104, 170]
+// 每朵：多晚出發（0~1 的時間比例）、飄多遠（倍率）
+const DRIFT = [
+  [0.02, 1.08],
+  [0.1, 1],
+  [0, 1.14],
+  [0.07, 1.04],
+  [0.04, 1.1],
+]
+
+// 固定的亂數
 function rng(seed) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0
@@ -15,142 +35,173 @@ function rng(seed) {
   }
 }
 
-// 一朵雲（viewBox 0~400，中心 200,200）；ex / ey：橫向、縱向拉長多少
-// - base：雲的底，幾團大圓撐出整體形狀，塗平平的白
-// - puffs：外圈一圈小雲團（花椰菜的邊）+ 表面上散布的小凸起，每團左上亮、右下帶藍灰
-function makeCloud(seed, ex, ey) {
-  const r = rng(seed)
-  const at = (a, d, rad) => [200 + Math.cos(a) * d * ex, 200 + Math.sin(a) * d * ey, rad]
-  const ring = (n, dist, min, max) =>
-    Array.from({ length: n }, (_, i) => at((i / n) * Math.PI * 2 + r() * 0.5, dist * (0.85 + r() * 0.3), min + r() * (max - min)))
-  const base = [...ring(6, 60, 70, 90), at(0, 0, 90)]
-  const rim = ring(22, 140, 20, 34)
-  // 表面的小凸起：在雲裡面隨機撒，由上往下畫（下面的蓋住上面的，凸起的右下陰影才看得到）
-  const bumps = Array.from({ length: 26 }, () => at(r() * Math.PI * 2, Math.sqrt(r()) * 115, 18 + r() * 26))
-  bumps.sort((a, b) => a[1] - b[1])
-  return { base, puffs: [...rim, ...bumps], all: [...base, ...rim] }
+const el = ref(null)
+const W = ref(0)
+const H = ref(0)
+const S = ref(0) // 畫面短邊
+const pieces = ref([]) // { d, rim, dir }：形狀以畫面中心為原點，飄動只改 transform
+const moves = ref([]) // 每朵目前的位移 [x, y]、內陰影的透明度
+
+let geo = null
+let p = 0
+const f = (x) => x.toFixed(1)
+
+// 沿著一條射線（從中心往外）的花邊：一段一段的圓弧，長短不一、鼓起的程度不一，再加上低頻的起伏
+// side：+1 = 往射線的「逆時針」那側鼓（扇形的起始邊）、-1 = 往順時針那側鼓（扇形的結束邊）
+function rayEdge(r, a, side, from, to, s, amp, ov, reverse) {
+  const u = [Math.cos(a), Math.sin(a)]
+  const n = side > 0 ? [u[1], -u[0]] : [-u[1], u[0]] // 指向扇形外面（裂縫那邊）
+  const rs = []
+  const bulge = []
+  for (let x = from; x < to; x += s * (0.03 + 0.19 * r() ** 2)) {
+    rs.push(x)
+    bulge.push(0.2 + r() * 0.28)
+  }
+  rs.push(to)
+  const k1 = 3 + r() * 3
+  const k2 = 9 + r() * 6
+  const f1 = r() * 6.28
+  const f2 = r() * 6.28
+  let pts = rs.map((x) => {
+    const o = ov + amp * (0.65 * Math.sin((x / s) * k1 + f1) + 0.35 * Math.sin((x / s) * k2 + f2))
+    return [x * u[0] + o * n[0], x * u[1] + o * n[1]]
+  })
+  if (reverse) {
+    pts = pts.reverse()
+    bulge.reverse()
+  }
+  // 圓弧都往「前進方向的左邊」鼓（sweep = 1）：起始邊由內往外走、結束邊由外往內走，左邊剛好都是扇形外面
+  let d = ''
+  pts.forEach((pt, i) => {
+    if (i === 0) return (d += `${f(pt[0])} ${f(pt[1])}`)
+    const prev = pts[i - 1]
+    const c = Math.hypot(pt[0] - prev[0], pt[1] - prev[1])
+    const hh = bulge[i - 1] * c
+    const rad = (c * c) / 4 / (2 * hh) + hh / 2
+    d += `A${f(rad)} ${f(rad)} 0 0 1 ${f(pt[0])} ${f(pt[1])}`
+  })
+  return { d, n }
 }
 
-// 每朵雲：中心點（%）、寬度（相對整片天空的寬度 %）、形狀
-const CLOUDS = [
-  [16, 8, 70, 1, 1, 0.8],
-  [82, 6, 74, 2, 0.9, 0.85],
-  [50, 26, 70, 3, 1, 0.75],
-  [10, 44, 74, 4, 0.85, 0.9],
-  [88, 42, 70, 5, 1, 0.8],
-  [48, 60, 72, 6, 0.95, 0.85],
-  [16, 80, 74, 7, 1, 0.8],
-  [84, 80, 72, 8, 0.9, 0.9],
-  [50, 96, 72, 9, 1, 0.75],
-  // 平板、桌機畫面比較寬，多幾朵補在中間的空隙
-  [33, 12, 66, 10, 1, 0.8, true],
-  [67, 18, 66, 11, 0.9, 0.85, true],
-  [30, 52, 68, 12, 1, 0.8, true],
-  [70, 58, 66, 13, 0.95, 0.85, true],
-  [33, 90, 66, 14, 1, 0.8, true],
-  [67, 92, 66, 15, 0.9, 0.85, true],
-].map(([cx, cy, w, seed, ex, ey, wide]) => {
-  const len = Math.hypot(cx - 50, cy - 50) || 1
-  return { cx, cy, w, wide, dx: (cx - 50) / len, dy: (cy - 50) / len, ...makeCloud(seed, ex, ey) }
+function layout() {
+  const w = el.value?.clientWidth
+  const h = el.value?.clientHeight
+  if (!w || !h) return
+  const L = Math.hypot(w, h)
+  const s = Math.min(w, h)
+  const amp = s * 0.022
+  const ov = amp + s * 0.015 // 還沒散開時，相鄰兩朵互相重疊多少（確保一開始完全蓋滿）
+  const far = L * 0.75 // 扇形往外畫到畫面外
+  const back = s * 0.06 // 扇形的尖端往中心後面多畫一點，中心才不會有洞
+  const r = rng(7)
+  const rad = (deg) => (deg * Math.PI) / 180
+  const sun = [Math.SQRT1_2, Math.SQRT1_2] // 朝右下
+
+  pieces.value = CRACKS.map((a0d, k) => {
+    const a1d = CRACKS[(k + 1) % CRACKS.length] + (k === CRACKS.length - 1 ? 360 : 0)
+    const a0 = rad(a0d)
+    const a1 = rad(a1d)
+    const mid = (a0 + a1) / 2
+    const start = rayEdge(r, a0, 1, -back, far, s, amp, ov, false)
+    const end = rayEdge(r, a1, -1, -back, far, s, amp, ov, true)
+    // 外圈：在畫面外，用直線接起來就好
+    const outer = [a0 + 0.02, mid, a1 - 0.02].map((a) => {
+      const rr = far / Math.cos(Math.min(0.9, (a1 - a0) / 2)) + s * 0.2
+      return `L${f(Math.cos(a) * rr)} ${f(Math.sin(a) * rr)}`
+    })
+    const d = `M${start.d}${outer.join('')}L${end.d}Z`
+    // 朝右下的裂邊才畫內陰影
+    const rims = []
+    if (start.n[0] * sun[0] + start.n[1] * sun[1] > 0.2) rims.push(`M${start.d}`)
+    if (end.n[0] * sun[0] + end.n[1] * sun[1] > 0.2) rims.push(`M${end.d}`)
+    return { d, rim: rims.join(''), dir: [Math.cos(mid), Math.sin(mid)] }
+  })
+
+  W.value = w
+  H.value = h
+  S.value = s
+  // 飄到最遠時，雲（連同花邊、雲影和模糊）都要完全離開畫面
+  geo = { w, h, s, ov, dEnd: L / 2 + s * 0.55 }
+  draw(p)
+}
+
+function draw(t) {
+  p = t
+  if (!geo) return
+  const { w, h, s, ov, dEnd } = geo
+  moves.value = pieces.value.map((pc, k) => {
+    const [delay, far] = DRIFT[k]
+    const q = Math.min(1, Math.max(0, (t - delay) / (1 - delay)))
+    const dist = dEnd * far * q ** 1.6 // 先慢慢裂開，越飄越快
+    return {
+      tr: `translate(${f(w / 2 + pc.dir[0] * dist)} ${f(h / 2 + pc.dir[1] * dist)})`,
+      rimA: Math.min(1, Math.max(0, (dist - ov * 2) / (s * 0.06))).toFixed(2),
+    }
+  })
+}
+
+let ro
+onMounted(() => {
+  layout()
+  ro = new ResizeObserver(layout)
+  ro.observe(el.value)
 })
+onBeforeUnmount(() => ro?.disconnect())
+
+defineExpose({ draw })
 </script>
 
 <template>
-  <div class="sky" aria-hidden="true">
-    <!-- 共用：雲團的漸層、雲的棉花邊、雲影的模糊 -->
-    <svg width="0" height="0" class="defs">
-      <radialGradient id="cloud-puff" cx="0.4" cy="0.36" r="0.7">
-        <stop offset="0" stop-color="#ffffff" />
-        <stop offset="0.62" stop-color="#fdfeff" />
-        <stop offset="0.86" stop-color="#eaf0f7" />
-        <stop offset="1" stop-color="#d3dfec" />
-      </radialGradient>
-      <filter id="cloud-fluff" x="-10%" y="-10%" width="120%" height="120%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="3" result="noise" />
-        <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G" result="fluff" />
-        <feGaussianBlur in="fluff" stdDeviation="0.8" />
-      </filter>
-      <filter id="cloud-shadow" x="-20%" y="-20%" width="140%" height="140%">
-        <feGaussianBlur stdDeviation="7" />
-      </filter>
-    </svg>
+  <!-- 海面上的雲影：在地圖下面，只會落在海上 -->
+  <svg
+    class="cloud-shadow"
+    :viewBox="`0 0 ${W || 1} ${H || 1}`"
+    :style="{ filter: `blur(${f(S * 0.025)}px)` }"
+    aria-hidden="true"
+  >
+    <g :transform="`translate(${f(S * 0.0636)} ${f(S * 0.0636)})`" :fill="SHADOW">
+      <path v-for="(pc, k) in pieces" :key="k" :d="pc.d" :transform="moves[k]?.tr" />
+    </g>
+  </svg>
 
-    <!-- 海面上的雲影（在所有雲的下面） -->
-    <svg
-      v-for="(c, i) in CLOUDS"
-      :key="'s' + i"
-      class="cloud-shadow"
-      :class="{ wide: c.wide }"
-      viewBox="0 0 400 400"
-      :data-dx="c.dx"
-      :data-dy="c.dy"
-      :style="{ '--cx': c.cx, '--cy': c.cy, '--w': c.w }"
-    >
-      <g filter="url(#cloud-shadow)">
-        <circle v-for="(p, k) in c.all" :key="k" :cx="p[0]" :cy="p[1]" :r="p[2]" />
+  <!-- 雲：一層、同一個顏色 -->
+  <svg ref="el" class="clouds" :viewBox="`0 0 ${W || 1} ${H || 1}`" aria-hidden="true">
+    <defs>
+      <clipPath v-for="(pc, k) in pieces" :id="`cloud-clip-${k}`" :key="k"><path :d="pc.d" /></clipPath>
+    </defs>
+    <g v-for="(pc, k) in pieces" :key="k" :transform="moves[k]?.tr">
+      <path :d="pc.d" :fill="CLOUD" />
+      <!-- 內陰影：一圈比一圈細、疊起來，越靠邊越濃（像模糊過，但不用濾鏡，省效能） -->
+      <g
+        v-if="pc.rim"
+        :clip-path="`url(#cloud-clip-${k})`"
+        :opacity="moves[k]?.rimA"
+        fill="none"
+        :stroke="RIM"
+        stroke-linejoin="round"
+      >
+        <path v-for="i in RIM_STEPS" :key="i" :d="pc.rim" :stroke-width="S * 0.08 * (1 - (i - 1) / RIM_STEPS)" stroke-opacity="0.055" />
       </g>
-    </svg>
-
-    <!-- 雲 -->
-    <svg
-      v-for="(c, i) in CLOUDS"
-      :key="'c' + i"
-      class="cloud"
-      :class="{ wide: c.wide }"
-      viewBox="0 0 400 400"
-      :data-dx="c.dx"
-      :data-dy="c.dy"
-      :style="{ '--cx': c.cx, '--cy': c.cy, '--w': c.w }"
-    >
-      <g filter="url(#cloud-fluff)">
-        <circle v-for="(p, k) in c.base" :key="'b' + k" :cx="p[0]" :cy="p[1]" :r="p[2]" fill="#fbfdff" />
-        <circle v-for="(p, k) in c.puffs" :key="k" :cx="p[0]" :cy="p[1]" :r="p[2]" fill="url(#cloud-puff)" />
-      </g>
-    </svg>
-  </div>
+    </g>
+  </svg>
 </template>
 
 <style scoped>
-/* 蓋在地圖上面的整片天空；上下邊緣淡掉，跟頁面接起來 */
-.sky {
-  --k: 1.15; /* 雲的大小倍率：手機畫面窄，雲要大一點才蓋得滿 */
+.clouds,
+.cloud-shadow {
   position: absolute;
   inset: 0;
-  z-index: 5;
-  overflow: hidden;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
+  /* 裁在海圖面板的圓角裡（--sea-clip 在 MemoryMap 的 .stage） */
+  clip-path: var(--sea-clip);
 }
-@media (min-width: 768px) {
-  .sky { --k: 0.72; }
-}
-@media (min-width: 1200px) {
-  .sky { --k: 0.52; }
-}
-.defs { position: absolute; }
-/* 手機只用前 9 朵 */
-.wide { display: none; }
-@media (min-width: 768px) {
-  .wide { display: block; }
-}
-.cloud,
+/* 雲蓋在地圖上面 */
+.clouds { z-index: 5; }
+/* 雲影：在海面那一層，地圖會蓋在它上面 */
 .cloud-shadow {
-  /* 中心點放在 (--cx, --cy)；寬高一樣，margin 的 % 是照天空的寬度算 */
-  position: absolute;
-  left: calc(var(--cx) * 1%);
-  top: calc(var(--cy) * 1%);
-  width: calc(var(--w) * var(--k) * 1%);
-  height: auto;
-  aspect-ratio: 1;
-  margin: calc(var(--w) * var(--k) * -0.5%) 0 0 calc(var(--w) * var(--k) * -0.5%);
-  overflow: visible;
-  will-change: transform, opacity;
+  z-index: -1;
+  opacity: 0.6;
 }
-/* 雲影：同樣的形狀往右下偏移（太陽在左上方），深一點的藍 */
-.cloud-shadow {
-  translate: 9% 14%;
-  opacity: 0.3;
-}
-.cloud-shadow circle { fill: #2f5f8a; }
 </style>

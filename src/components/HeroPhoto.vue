@@ -49,15 +49,15 @@ onBeforeUnmount(() => ctx?.revert())
 .deco {
   position: absolute;
   inset: 24px 0 0 24px;
-  border: 1px solid var(--sage);
-  border-radius: 4px;
+  border: 1px solid var(--primary-soft);
+  border-radius: var(--radius-sm);
 }
 .frame {
   position: relative;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  border-radius: 4px;
-  box-shadow: 0 20px 50px rgba(63, 74, 60, 0.18);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lift);
 }
 .frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
 </style>

@@ -112,7 +112,7 @@ onBeforeUnmount(() => ctx?.revert())
   overflow: hidden;
   background: var(--blush-light);
   cursor: zoom-in;
-  box-shadow: 0 14px 36px rgba(63, 74, 60, 0.14);
+  box-shadow: 0 14px 36px rgba(61, 86, 132, 0.14);
 }
 .card img {
   width: 100%;
@@ -134,7 +134,7 @@ onBeforeUnmount(() => ctx?.revert())
 }
 .card:hover::after { box-shadow: inset 0 0 0 8px rgba(255, 253, 248, 0.8); }
 .card:hover img { filter: brightness(1.06) saturate(1.05); }
-.card:focus-visible { outline: 2px solid var(--sage-dark); outline-offset: 4px; }
+.card:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
 
 .caption {
   position: absolute;
@@ -142,7 +142,7 @@ onBeforeUnmount(() => ctx?.revert())
   right: 0;
   bottom: 0;
   padding: 28px 12px 12px;
-  background: linear-gradient(transparent, rgba(63, 74, 60, 0.55));
+  background: linear-gradient(transparent, rgba(61, 86, 132, 0.55));
   color: #fff;
   font-size: 0.85rem;
   letter-spacing: 0.2em;

@@ -96,7 +96,7 @@ function onLeave(el, done) {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(63, 74, 60, 0.88);
+  background: rgba(61, 86, 132, 0.88);
   backdrop-filter: blur(6px);
   display: grid;
   place-items: center;

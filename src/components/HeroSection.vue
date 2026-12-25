@@ -49,7 +49,7 @@ const dotDate = `${d.getFullYear()} . ${String(d.getMonth() + 1).padStart(2, '0'
 .eyebrow { letter-spacing: 0.35em; font-size: 0.75rem; color: var(--muted); }
 h2 { font-weight: 600; font-size: 1.9rem; letter-spacing: 0.15em; margin: 12px 0 4px; }
 h2 span { font-family: var(--serif-en); font-style: italic; color: var(--blush); font-weight: 400; }
-.dot-date { font-family: var(--serif-en); font-size: 1.5rem; color: var(--sage-dark); letter-spacing: 0.1em; }
+.dot-date { font-family: var(--serif-en); font-size: 1.5rem; color: var(--primary); letter-spacing: 0.1em; }
 .text { margin: 36px 0; color: var(--muted); letter-spacing: 0.12em; }
 .parents {
   display: flex;
