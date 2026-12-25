@@ -235,19 +235,19 @@ onBeforeUnmount(() => ctx?.revert())
   overflow: hidden;
   background: var(--cream); /* 跟下方內容同色，捲完不會有邊界 */
 }
-/* 粉色漸層疊在上面，隨捲動淡掉 */
+/* 淡藍白漸層疊在上面（跟封面緞帶同色系），隨捲動淡掉 */
 .tint {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 45%, var(--paper), var(--blush-light) 150%);
+  background: radial-gradient(circle at 50% 45%, var(--paper), var(--primary-light) 150%);
 }
 
 img {
   display: block;
   width: 100%;
   object-fit: cover;
-  border-radius: 4px;
-  box-shadow: 0 10px 30px rgba(63, 74, 60, 0.12);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-soft);
 }
 
 .tile { position: absolute; will-change: transform, opacity; }
@@ -272,7 +272,7 @@ h1 {
   font-family: var(--serif-en);
   font-weight: 400;
   font-size: clamp(2.2rem, 4vw, 3.6rem);
-  color: var(--sage-dark);
+  color: var(--primary);
   line-height: 1.15;
 }
 h1 em { color: var(--blush); font-size: 0.75em; }
@@ -306,7 +306,7 @@ h1 em { color: var(--blush); font-size: 0.75em; }
   content: '';
   position: absolute;
   inset: 0;
-  background: var(--sage-dark);
+  background: var(--primary);
   animation: drip 1.8s ease-in-out infinite;
 }
 @keyframes drip { from { transform: translateY(-100%); } to { transform: translateY(100%); } }

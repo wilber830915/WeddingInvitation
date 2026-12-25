@@ -57,7 +57,7 @@ defineExpose({ el: img })
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, #efeadf 30%, #f9f6ee 50%, #efeadf 70%);
+  background: linear-gradient(100deg, #e9eff8 30%, #f6f8fc 50%, #e9eff8 70%);
   background-size: 250% 100%;
   animation: shimmer 1.3s linear infinite;
 }
@@ -75,8 +75,8 @@ defineExpose({ el: img })
   height: 34px;
   margin: -17px 0 0 -17px;
   border-radius: 50%;
-  border: 3px solid rgba(94, 122, 90, 0.18);
-  border-top-color: var(--sage-dark);
+  border: 3px solid rgba(79, 108, 156, 0.18);
+  border-top-color: var(--primary);
   animation: spin 0.8s linear infinite;
 }
 @keyframes spin {

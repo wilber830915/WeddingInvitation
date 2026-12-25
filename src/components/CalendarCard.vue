@@ -63,10 +63,10 @@ onBeforeUnmount(() => ctx?.revert())
   max-width: 360px;
   margin: 0 auto 40px;
   padding: 28px 20px 24px;
-  border-radius: 6px;
-  background: var(--sage-dark);
+  border-radius: var(--radius-md);
+  background: var(--primary-deep);
   color: #f4f1e8;
-  box-shadow: 0 12px 30px rgba(63, 74, 60, 0.18);
+  box-shadow: var(--shadow-lift);
   outline: 1px solid rgba(244, 241, 232, 0.35);
   outline-offset: -8px;
 }

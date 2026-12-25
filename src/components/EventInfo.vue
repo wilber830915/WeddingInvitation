@@ -46,12 +46,12 @@ const mapLink = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`
 <style scoped>
 .schedule { list-style: none; display: inline-flex; flex-direction: column; gap: 10px; text-align: left; margin-bottom: 36px; }
 .schedule li { display: flex; align-items: center; gap: 14px; letter-spacing: 0.1em; }
-.time { font-family: var(--serif-en); font-size: 1.25rem; color: var(--sage-dark); width: 56px; }
+.time { font-family: var(--serif-en); font-size: 1.25rem; color: var(--primary); width: 56px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blush); }
 .venue h4 { font-size: 1.2rem; letter-spacing: 0.15em; }
 .venue p { color: var(--muted); }
 .note { font-size: 0.85rem; margin-top: 4px; }
-.map { width: 100%; height: 260px; border: 0; border-radius: 16px; margin: 24px 0; filter: saturate(0.7); }
+.map { width: 100%; height: 260px; border: 0; border-radius: var(--radius-md); margin: 24px 0; filter: saturate(0.7); }
 .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 
 /* ── 平板、桌機：兩欄 ── */

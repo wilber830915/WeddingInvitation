@@ -73,7 +73,7 @@ footer {
   font-family: var(--serif-en);
   font-style: italic;
   font-size: 2rem;
-  color: var(--sage-dark);
+  color: var(--primary);
   letter-spacing: 0;
 }
 </style>

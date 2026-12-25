@@ -1,5 +1,5 @@
 <!-- 我們的足跡：傾斜的立體地圖（台灣 / 日本切換），點 Q 版圖釘或地點清單，照片從圖釘飛出來置中顯示
-     - 滿版：沒有卡片外框，海洋是整個區塊的背景，往上下淡進頁面的米白
+     - 海是一塊圓角的海圖面板（內側白色細框），雲、雲影、波光都裁在面板裡
      - 桌機：地圖置中放大，直接點圖釘
      - 照片視窗只有照片和地點，故事說明放在籤筒（FortuneDraw.vue）的籤詩上
      - 手機、平板：地圖下面一排可以左右滑的地點卡片，滑到哪張、地圖上那根圖釘就亮起來，點卡片看照片
@@ -96,6 +96,11 @@ const photoIdx = ref(0)
 const activeCluster = computed(() => (open.value ? clusterOf(current.value) : null))
 const list = computed(() => region.value.places)
 const index = computed(() => list.value.indexOf(current.value))
+// 淺海、浪花的遮罩（陸地的形狀）：直接寫在元素上，網址才會照頁面的位置找圖（寫進 CSS 變數會變成照 CSS 檔的位置找）
+const landMask = computed(() => {
+  const url = `url(${region.value.layers[0]})`
+  return { maskImage: url, WebkitMaskImage: url }
+})
 const metaText = computed(() => {
   const p = current.value
   return [p.elevation && `${p.elevation.toLocaleString()} m`, p.baiyue && '百岳', p.note].filter(Boolean).join(' · ')
@@ -203,20 +208,14 @@ function playRise(scene, delay = 0, fly = false) {
     .to(q('.pin-shadow'), { autoAlpha: 1, duration: 0.4, stagger: 0.05 }, t + 1.4)
 }
 
-// 整片雲往四周飄散：鏡頭往下穿過雲層，雲離鏡頭近，飄得快、變得大；
-// 海上的雲影離鏡頭遠，飄得慢一點，看起來就有高度差。散完把雲拿掉
+// 整片雲從正中央裂成 5 朵、往四面八方散開（約 3.6 秒），露出海面；散完把雲拿掉
 const parted = ref(false)
+const sky = ref(null)
 function partClouds(tl) {
-  const sky = root.value?.querySelector('.sky')
-  if (!sky) return
-  const clouds = sky.querySelectorAll('.cloud')
-  const shadows = sky.querySelectorAll('.cloud-shadow')
-  const d = (el, k) => +el.dataset[k]
-  const each = { each: 0.05, from: 'center' }
-  tl.to(clouds, { xPercent: (i, el) => d(el, 'dx') * 130, yPercent: (i, el) => d(el, 'dy') * 130, scale: 1.5, duration: 1.6, ease: 'power2.in', stagger: each }, 0.15)
-    .to(shadows, { xPercent: (i, el) => d(el, 'dx') * 70, yPercent: (i, el) => d(el, 'dy') * 70, scale: 1.1, duration: 1.6, ease: 'power2.in', stagger: each }, 0.15)
-    .to([...clouds, ...shadows], { autoAlpha: 0, duration: 0.6, ease: 'power1.in' }, 1.15)
-    .call(() => (parted.value = true), null, 2.2)
+  if (!sky.value) return
+  const o = { p: 0 }
+  tl.to(o, { p: 1, duration: 3.6, ease: 'none', onUpdate: () => sky.value?.draw(o.p) }, 0.15)
+    .call(() => (parted.value = true))
 }
 
 // 切換地圖：舊的翻走、新的翻進來，再隆起一次
@@ -338,6 +337,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="stage" :class="region.id">
+    <div class="sea-glint" aria-hidden="true" />
     <div class="map">
     <Transition :css="false" mode="out-in" @leave="sceneLeave" @enter="sceneEnter">
       <div
@@ -347,6 +347,9 @@ onBeforeUnmount(() => {
         :style="{ '--ratio': region.height / region.width }"
       >
         <div class="board" :style="{ '--step': STEP + 'px' }">
+          <!-- 島周圍的淺海（淡藍光暈）和浪花（白色細邊），在最底下 -->
+          <div class="layer base shallows" :style="{ '--z': '-14px', ...landMask }" />
+          <div class="layer base shallows surf" :style="{ '--z': '-12px', ...landMask }" />
           <!-- 陸地的厚度：同一張陸地圖往下疊幾層，調暗 -->
           <img v-for="k in 4" :key="'base' + k" class="layer base" :src="region.layers[0]" alt="" :style="{ '--z': -k * 2.5 + 'px' }" />
           <!-- 等高線：越高的層抬越高 -->
@@ -408,7 +411,7 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- 第一次出現時蓋住地圖的整片雲，散開後就拿掉 -->
-    <CloudSky v-if="!reducedMotion && !parted" />
+    <CloudSky v-if="!reducedMotion && !parted" ref="sky" />
 
     <!-- 手機、平板：地圖下面的橫向地點卡片（圖釘太小不好點，用卡片選）；桌機直接點圖釘 -->
     <div v-if="device !== 'desktop'" class="places-wrap">
@@ -485,7 +488,7 @@ onBeforeUnmount(() => {
 .peaks { overflow-x: clip; overflow-y: visible; }
 .intro { padding: 0 24px; }
 .count { color: var(--muted); letter-spacing: 0.15em; margin-top: -12px; }
-.count strong { font-family: var(--serif-en); font-size: 1.6rem; color: var(--sage-dark); font-weight: 600; margin: 0 4px; }
+.count strong { font-family: var(--serif-en); font-size: 1.6rem; color: var(--primary); font-weight: 600; margin: 0 4px; }
 .tip { font-size: 0.8rem; letter-spacing: 0.2em; color: var(--muted); opacity: 0.8; }
 
 /* ── 地圖切換 ── */
@@ -494,10 +497,10 @@ onBeforeUnmount(() => {
   gap: 4px;
   margin-top: 18px;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: #fff;
   border: 1px solid var(--line);
-  box-shadow: 0 4px 14px rgba(63, 74, 60, 0.08);
+  box-shadow: 0 4px 14px rgba(61, 86, 132, 0.08);
   position: relative;
   z-index: 2;
 }
@@ -507,34 +510,70 @@ onBeforeUnmount(() => {
   letter-spacing: 0.2em;
   padding: 6px 18px 6px 22px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--muted);
   cursor: pointer;
   transition: background 0.3s, color 0.3s;
 }
 .tabs button span { font-family: var(--serif-en); font-size: 0.8rem; letter-spacing: 0; margin-left: 6px; opacity: 0.7; }
-.tabs button.on { background: var(--sage-dark); color: #fff; }
+.tabs button.on { background: var(--primary); color: #fff; }
 
 /* ── 舞台：海洋是整塊背景，沒有外框，往四周淡進頁面的米白 ── */
+/* 海是一塊有圓角的「海圖」面板，邊緣乾淨（不往米白暈開，暈開的地方藍混米白會變灰、看起來髒）；
+   內側一圈白色細框，呼應封面的框。雲、雲影、波光都裁在同一個圓角裡（--sea-clip） */
 .stage {
   --sea-x: 50%;
   --sea-y: 40%;
+  --sea-r: 22px;
+  --sea-clip: inset(0 round var(--sea-r));
   position: relative;
   isolation: isolate; /* 讓海洋背景（z-index: -1）留在舞台裡，不會跑到頁面底下 */
-  margin-top: 12px;
-  padding: 24px 0 8px;
+  width: calc(100% - 20px);
+  max-width: 1240px;
+  margin: 12px auto 0;
+  padding: 24px 0 18px;
+  /* 地圖（例如日本）超出面板的部分裁掉，圓角也一起裁；陰影放在舞台本身才不會被裁到 */
+  border-radius: var(--sea-r);
+  box-shadow: var(--shadow-lift);
+  overflow: hidden;
+  overflow: clip;
 }
-.stage::before {
+.stage::before,
+.stage::after,
+.sea-glint {
   content: '';
   position: absolute;
-  inset: 0;
   z-index: -1;
-  background: radial-gradient(ellipse 75% 62% at var(--sea-x) var(--sea-y), #cfe3e8 0%, #d9eaec 35%, #e8f0ec 60%, rgba(250, 247, 240, 0) 100%);
-  /* 上下邊緣淡掉，不會有一條切齊的線 */
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 78%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 78%, transparent);
   pointer-events: none;
+}
+.stage::before {
+  inset: 0;
+  border-radius: var(--sea-r);
+  /* 島附近亮一點，往外慢慢變深 */
+  background: radial-gradient(ellipse 75% 60% at var(--sea-x) var(--sea-y), #3580d9 0%, #2c6fd2 55%, #2560c9 100%);
+}
+/* 內側白色細框 */
+.stage::after {
+  inset: 10px;
+  border-radius: calc(var(--sea-r) - 8px);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+}
+/* 海面上少量白色細碎波光：兩層大小不同的圖樣錯開，慢慢閃 */
+.sea-glint {
+  inset: 0;
+  clip-path: var(--sea-clip);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cg fill='white'%3E%3Crect x='14' y='22' width='9' height='1.4' rx='.7' opacity='.7'/%3E%3Crect x='96' y='12' width='5' height='1.2' rx='.6' opacity='.5'/%3E%3Crect x='62' y='70' width='11' height='1.5' rx='.75' opacity='.6'/%3E%3Crect x='124' y='96' width='6' height='1.2' rx='.6' opacity='.55'/%3E%3Crect x='30' y='118' width='7' height='1.3' rx='.65' opacity='.5'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='97' height='97'%3E%3Cg fill='white'%3E%3Crect x='40' y='30' width='6' height='1.2' rx='.6' opacity='.6'/%3E%3Crect x='8' y='74' width='8' height='1.3' rx='.65' opacity='.45'/%3E%3Crect x='76' y='60' width='4' height='1' rx='.5' opacity='.55'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 150px 150px, 97px 97px;
+  background-position: 0 0, 41px 23px;
+  opacity: 0.5;
+  animation: glint 4.5s ease-in-out infinite alternate;
+}
+@keyframes glint {
+  from { opacity: 0.3; background-position: 0 0, 41px 23px; }
+  to { opacity: 0.6; background-position: 6px 2px, 35px 25px; }
 }
 
 /* ── 地圖：外層給透視，內層 board 傾斜 ── */
@@ -549,7 +588,7 @@ onBeforeUnmount(() => {
   /* 傾斜後實際看起來的高度比原圖矮，用負邊界把多出來的空白收掉 */
   margin: calc(var(--bw) * var(--ratio) * -0.1) auto calc(var(--bw) * var(--ratio) * -0.08);
 }
-.scene.wide { --bw: 100vw; margin-top: 8px; margin-bottom: 0; }
+.scene.wide { --bw: 96vw; margin-top: 8px; margin-bottom: 0; }
 .board {
   --rise: 1;
   --tilt-x: 0;
@@ -580,12 +619,28 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   transform: translateZ(calc(var(--z) + var(--fall, 0px))); /* --fall：從空中落下前的高度 */
-  filter: drop-shadow(0 1px 1px rgba(50, 70, 45, 0.35));
+  filter: drop-shadow(0 1px 1px rgba(45, 60, 80, 0.35));
   pointer-events: none;
   user-select: none;
 }
 /* 地圖側邊（厚度）：像紙板切面的淺米褐色，不要太黑 */
 .layer.base { filter: brightness(0.8) sepia(0.25) saturate(0.9); }
+/* 島周圍的淺海和浪花：照陸地的形狀（用陸地圖當遮罩），放大一點、模糊，墊在島的下面
+   （透明度寫在顏色裡：進場動畫會把 .layer 的 opacity 設成 1） */
+.layer.shallows {
+  background: rgba(178, 226, 244, 0.85);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  scale: 1.05;
+  filter: blur(9px);
+}
+.layer.shallows.surf {
+  background: rgba(255, 255, 255, 0.75);
+  scale: 1.014;
+  filter: blur(1.5px);
+}
 
 /* ── Q 版圖釘 ── */
 .pin-shadow {
@@ -594,7 +649,7 @@ onBeforeUnmount(() => {
   height: 7px;
   margin: -3.5px 0 0 -7px;
   border-radius: 50%;
-  background: rgba(40, 55, 40, 0.28);
+  background: rgba(30, 50, 90, 0.28);
   filter: blur(1.5px);
   transform: translateZ(var(--z));
   pointer-events: none;
@@ -626,20 +681,20 @@ onBeforeUnmount(() => {
 }
 /* 手指比較粗：實際可點範圍放大 */
 .head::before { content: ''; position: absolute; inset: -8px; }
-.head svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 2px 3px rgba(63, 74, 60, 0.3)); }
+.head svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 2px 3px rgba(61, 86, 132, 0.3)); }
 .body { fill: var(--blush); stroke: #fff; stroke-width: 2.5; }
 .face { fill: #fffdf8; }
-.mtn { fill: var(--sage-dark); }
+.mtn { fill: var(--primary); }
 .snow { fill: #fff; }
 .heart { fill: #e0706a; }
 .star { fill: #e3b14f; }
 .heart .body { fill: #e58f8a; }
-.place .body { fill: #a9c2a0; }
+.place .body { fill: var(--primary-soft); }
 .head:hover,
 .hot .head { scale: 1.35; }
 .hot .head { animation-play-state: paused; }
 .head:focus-visible { outline: none; }
-.head:focus-visible svg { filter: drop-shadow(0 0 0 2px var(--sage-dark)); }
+.head:focus-visible svg { filter: drop-shadow(0 0 0 2px var(--primary)); }
 .n {
   position: absolute;
   top: -5px;
@@ -647,8 +702,8 @@ onBeforeUnmount(() => {
   min-width: 16px;
   height: 16px;
   padding: 0 3px;
-  border-radius: 999px;
-  background: var(--sage-dark);
+  border-radius: var(--radius-pill);
+  background: var(--primary);
   border: 1.5px solid #fff;
   color: #fff;
   font-family: var(--serif-en);
@@ -683,8 +738,8 @@ onBeforeUnmount(() => {
   color: var(--ink);
   background: rgba(255, 253, 248, 0.95);
   padding: 2px 10px;
-  border-radius: 999px;
-  box-shadow: 0 2px 8px rgba(63, 74, 60, 0.15);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 2px 8px rgba(61, 86, 132, 0.15);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s;
@@ -693,17 +748,19 @@ onBeforeUnmount(() => {
 .pin:hover .label,
 .hot .label,
 .noted .label { opacity: 1; }
-.noted .label { color: #b4605a; }
+.noted .label { color: var(--rose); }
 
 /* ── 地點清單（手機、平板：橫向卡片） ── */
 .places-wrap { margin-top: 8px; }
 .places-head {
   font-size: 0.8rem;
   letter-spacing: 0.25em;
-  color: var(--muted);
+  /* 壓在深藍的海上：白字加一點陰影才看得清楚 */
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 3px rgba(10, 60, 110, 0.45);
   margin-bottom: 8px;
 }
-.places-head span { font-family: var(--serif-en); font-size: 1rem; color: var(--sage-dark); margin-left: 4px; }
+.places-head span { font-family: var(--serif-en); font-size: 1rem; color: #fff; margin-left: 4px; }
 .places {
   --card: 128px;
   position: relative;
@@ -724,24 +781,24 @@ onBeforeUnmount(() => {
   grid-template-columns: 1fr;
   padding: 6px 6px 10px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   background: var(--paper);
   color: var(--ink);
   font: inherit;
   text-align: center;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(63, 74, 60, 0.08);
+  box-shadow: 0 6px 18px rgba(61, 86, 132, 0.08);
   transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.3s, box-shadow 0.3s;
 }
-.spot > .limg { aspect-ratio: 1; height: auto; border-radius: 11px; background: var(--cream); }
+.spot > .limg { aspect-ratio: 1; height: auto; border-radius: calc(var(--radius-md) - 6px); background: var(--wash); }
 .spot :deep(img.main) { width: 100%; height: 100%; object-fit: cover; display: block; }
-.spot .no { font-family: var(--serif-en); font-size: 0.75rem; letter-spacing: 0.15em; color: var(--sage); margin-top: 6px; line-height: 1.2; }
+.spot .no { font-family: var(--serif-en); font-size: 0.75rem; letter-spacing: 0.15em; color: var(--primary-soft); margin-top: 6px; line-height: 1.2; }
 .spot .nm { font-size: 0.95rem; letter-spacing: 0.12em; font-weight: 600; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spot .el { font-family: var(--serif-en); font-size: 0.78rem; color: var(--muted); letter-spacing: 0.05em; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spot.hot {
-  border-color: var(--sage-dark);
+  border-color: var(--primary);
   transform: translateY(-6px);
-  box-shadow: 0 12px 26px rgba(63, 74, 60, 0.18);
+  box-shadow: 0 12px 26px rgba(61, 86, 132, 0.18);
 }
 
 /* ── 照片視窗 ── */
@@ -752,7 +809,7 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(63, 74, 60, 0.55);
+  background: rgba(61, 86, 132, 0.55);
   backdrop-filter: blur(8px);
 }
 .mm-card {
@@ -760,9 +817,9 @@ onBeforeUnmount(() => {
   width: min(88vw, 420px, calc((100dvh - 230px) * 0.75));
   min-width: 260px;
   padding: 14px 14px 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-md);
   background: var(--paper);
-  box-shadow: 0 30px 80px rgba(30, 40, 30, 0.35);
+  box-shadow: 0 30px 80px rgba(25, 38, 66, 0.35);
   text-align: center;
 }
 .mm-x {
@@ -774,14 +831,14 @@ onBeforeUnmount(() => {
   height: 40px;
   border-radius: 50%;
   border: 2px solid #fff;
-  background: var(--sage-dark);
+  background: var(--primary);
   color: #fff;
   font-size: 1.5rem;
   line-height: 1;
   cursor: pointer;
   display: grid;
   place-items: center;
-  box-shadow: 0 6px 16px rgba(30, 40, 30, 0.3);
+  box-shadow: 0 6px 16px rgba(25, 38, 66, 0.3);
   transition: transform 0.2s;
 }
 .mm-x:hover { transform: rotate(90deg); }
@@ -791,35 +848,35 @@ onBeforeUnmount(() => {
   font-size: 0.78rem;
   letter-spacing: 0.08em;
   padding: 2px 11px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--line);
   background: #fff;
   color: var(--muted);
   cursor: pointer;
 }
-.chips button.on { background: var(--sage-dark); border-color: var(--sage-dark); color: #fff; }
+.chips button.on { background: var(--primary); border-color: var(--primary); color: #fff; }
 /* 手機照片多是 3:4，用同比例的框，橫的照片（求婚布條）整張顯示不裁切 */
 .frame {
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: calc(var(--radius-md) - 6px);
   background: var(--cream);
 }
 .frame :deep(img.main) { width: 100%; height: 100%; object-fit: contain; display: block; }
 .thumbs { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
-.thumbs button { width: 42px; height: 42px; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; cursor: pointer; opacity: 0.6; background: none; }
-.thumbs button.on { border-color: var(--sage-dark); opacity: 1; }
+.thumbs button { width: 42px; height: 42px; padding: 0; border: 2px solid transparent; border-radius: var(--radius-sm); overflow: hidden; cursor: pointer; opacity: 0.6; background: none; }
+.thumbs button.on { border-color: var(--primary); opacity: 1; }
 .thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .meta { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
 .meta h4 { font-size: 1.25rem; letter-spacing: 0.2em; font-weight: 600; }
-.meta p { font-family: var(--serif-en); color: var(--sage-dark); letter-spacing: 0.1em; }
+.meta p { font-family: var(--serif-en); color: var(--primary); letter-spacing: 0.1em; }
 .arrow {
   width: 38px;
   height: 38px;
   border-radius: 50%;
   border: 1px solid var(--line);
   background: #fff;
-  color: var(--sage-dark);
+  color: var(--primary);
   font-size: 1.4rem;
   line-height: 1;
   cursor: pointer;
@@ -831,16 +888,16 @@ onBeforeUnmount(() => {
 /* ── 平板：地圖放大，卡片也大一點 ── */
 @media (min-width: 768px) {
   .scene { --bw: min(84vw, 720px); --rz0: -6deg; margin-bottom: 0; }
-  .scene.wide { --bw: 92vw; --rz0: -3deg; }
+  .scene.wide { --bw: 84vw; --rz0: -3deg; }
   .pin { --pin: 30px; }
   .places { --card: 156px; gap: 16px; }
 }
 
-/* ── 桌機：地圖置中放大，海洋漸層鋪滿整個畫面寬（點圖釘看照片，不放清單） ── */
+/* ── 桌機：地圖置中放大，海圖面板左右留邊（點圖釘看照片，不放清單） ── */
 @media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
-  .stage { --sea-y: 50%; margin-top: 24px; padding: 40px 0 56px; }
+  .stage { --sea-y: 50%; --sea-r: 28px; width: calc(100% - 64px); margin-top: 24px; padding: 40px 0 56px; }
   .scene { --bw: min(46vw, 68vh, 780px); --rz0: -8deg; margin: calc(var(--bw) * var(--ratio) * -0.12) auto calc(var(--bw) * var(--ratio) * -0.06); }
-  .scene.wide { --bw: min(62vw, 1100px); --rz0: -4deg; margin: 0 auto; }
+  .scene.wide { --bw: min(54vw, 960px); --rz0: -4deg; margin: 0 auto; }
   .board { --rx: calc(46deg + var(--tilt-x) * 1deg); }
   .pin { --pin: 30px; }
   .label { font-size: 0.85rem; }

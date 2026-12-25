@@ -1,13 +1,41 @@
+/* ============================================================
+   全站設計變數：顏色、圓角、陰影都從這裡取，元件裡不要再寫死顏色
+   主色取自封面的水彩藍緞帶；粉色是點綴（愛心、印章）；綠色只留在花葉插畫裡
+   ============================================================ */
 :root {
-  --cream: #faf7f0;
-  --paper: #fffdf8;
-  --sage: #8fa98a;
-  --sage-dark: #5e7a5a;
+  /* 底色 */
+  --cream: #f9f7f3; /* 頁面底色：帶一點暖的白 */
+  --paper: #fffefb; /* 卡片底色 */
+  --wash: #eef3fa; /* 很淡的藍：區塊底、按鈕按下 */
+
+  /* 主色：緞帶藍（淺 → 深） */
+  --primary-light: #d6e3f3;
+  --primary-soft: #9fb8dc; /* 緞帶本身的藍：裝飾、邊框強調 */
+  --primary: #4f6c9c; /* 標題、按鈕、數字（在米白底上對比約 5:1） */
+  --primary-deep: #3d5684; /* 深色區塊（月曆）、按下 */
+
+  /* 點綴：粉色 */
   --blush: #e8b4b0;
-  --blush-light: #f6e1de;
-  --ink: #3f4a3c;
-  --muted: #7d867a;
-  --line: #dfe5d8;
+  --blush-light: #f7e4e2;
+  --rose: #c4706c; /* 印章、愛心等需要看得清楚的粉紅 */
+
+  /* 文字、線條 */
+  --ink: #36405a; /* 內文：帶藍的深灰 */
+  --muted: #7b8399;
+  --line: #dde4ef;
+
+  /* 花葉插畫用的綠（只用在植物上） */
+  --leaf: #8fa98a;
+
+  /* 圓角：小元件 / 卡片 / 膠囊按鈕，只用這三種 */
+  --radius-sm: 8px;
+  --radius-md: 18px;
+  --radius-pill: 999px;
+
+  /* 陰影：統一用偏藍的柔和陰影 */
+  --shadow-soft: 0 6px 20px rgba(61, 86, 132, 0.1);
+  --shadow-lift: 0 14px 36px rgba(61, 86, 132, 0.16);
+
   --serif-en: 'Cormorant Garamond', serif;
   --serif-zh: 'Noto Serif TC', serif;
 }
@@ -37,7 +65,7 @@ section {
   font-family: var(--serif-en);
   font-style: italic;
   font-size: 2.4rem;
-  color: var(--sage-dark);
+  color: var(--primary);
   line-height: 1.2;
 }
 
@@ -51,9 +79,9 @@ section {
 .btn {
   display: inline-block;
   padding: 12px 32px;
-  border: 1px solid var(--sage-dark);
-  border-radius: 999px;
-  background: var(--sage-dark);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-pill);
+  background: var(--primary);
   color: #fff;
   font-family: inherit;
   font-size: 1rem;
@@ -63,8 +91,8 @@ section {
   transition: transform 0.2s, background 0.2s;
 }
 .btn:hover { transform: translateY(-2px); background: var(--ink); }
-.btn.ghost { background: transparent; color: var(--sage-dark); }
-.btn.ghost:hover { background: var(--sage-dark); color: #fff; }
+.btn.ghost { background: transparent; color: var(--primary); }
+.btn.ghost:hover { background: var(--primary); color: #fff; }
 .btn:disabled { opacity: 0.6; cursor: wait; transform: none; }
 
 /* ── 平板：內容放寬 ── */

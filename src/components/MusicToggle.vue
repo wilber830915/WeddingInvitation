@@ -34,9 +34,9 @@ defineExpose({ play })
   position: fixed; top: 16px; right: 16px; z-index: 50;
   width: 44px; height: 44px; border-radius: 50%;
   border: 1px solid var(--line); background: rgba(255, 253, 248, 0.9);
-  color: var(--sage-dark); cursor: pointer;
+  color: var(--primary); cursor: pointer;
   display: grid; place-items: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-soft);
 }
 .music.playing svg { animation: spin 4s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
