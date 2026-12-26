@@ -4,6 +4,8 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import config from '../config.js'
 import { device, reducedMotion as reduced } from '../device.js'
+import { collageDone, medium } from '../data/intro.js'
+import { priority } from '../data/preload.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -47,7 +49,7 @@ const tabletLayout = [
 const layouts = { mobile: mobileLayout, tablet: tabletLayout, desktop: desktopLayout }
 const unit = computed(() => (device.value === 'tablet' ? 'vmin' : 'vw'))
 
-// 第一張當中間主圖，其餘輪流填到周圍；可在 config.introPhotos 另外指定
+// 第一張當中間主圖（原圖），其餘輪流填到周圍（周圍的圖小，用寬 480px 的中尺寸圖）；可在 config.introPhotos 另外指定
 const pool = (config.introPhotos?.length ? config.introPhotos : config.photos).map((p) => p.src ?? p)
 const heroSrc = pool[0]
 const tiles = computed(() =>
@@ -55,13 +57,50 @@ const tiles = computed(() =>
     // 往下捲時從中心往外飄：用圖片中心相對畫面中心的方向算出飄走的距離（vh）
     const cx = pos.l + pos.w / 2
     const cy = pos.t + 8
-    return { ...pos, src: pool[(i + 1) % pool.length], dx: (cx - 50) * 0.7, dy: (cy - 50) * 0.9 }
+    return { ...pos, src: medium(pool[(i + 1) % pool.length]), dx: (cx - 50) * 0.7, dy: (cy - 50) * 0.9 }
   }),
 )
 
 const root = ref(null)
 let ctx = null
-let entered = false
+let entered = false // 進場動畫開始了
+let entryDone = false // 進場動畫播完了
+
+// ── 先解碼照片：元件一掛上就開始（封面還蓋著），進場時多半早就解碼好了，動畫第一格不會卡 ──
+let decoding = Promise.resolve()
+function startDecode() {
+  const imgs = [...(root.value?.querySelectorAll('img') ?? [])]
+  priority(imgs.map((img) => img.getAttribute('src'))) // 開場拼貼的圖排在預先載入的最前面
+  // decode() 失敗（例如圖片壞掉）也當作完成，不能擋住開場
+  decoding = Promise.allSettled(imgs.map((img) => img.decode?.()))
+}
+
+// ── 手機、平板的漂浮：進場播完才開始；捲離開場區就暫停，捲回來再繼續 ──
+let floats = []
+let inView = true
+function startFloats() {
+  if (reduced || device.value === 'desktop' || floats.length || !entryDone) return
+  const q = gsap.utils.selector(root.value)
+  ctx.add(() => {
+    floats = [...q('.tile .float'), ...q('.hero-float')].map((node, i) =>
+      gsap.to(node, {
+        x: gsap.utils.random(-5, 5),
+        y: gsap.utils.random(-10, -5),
+        duration: gsap.utils.random(2.6, 4),
+        ease: 'sine.inOut',
+        yoyo: true,
+        repeat: -1,
+        // 從靜止慢慢開始，每張錯開一點出發，不會一起動
+        delay: i * 0.25,
+        paused: !inView,
+      }),
+    )
+  })
+}
+function setFloatsActive(on) {
+  inView = on
+  floats.forEach((t) => (on ? t.resume() : t.pause()))
+}
 
 // ── 建立所有動畫（切換手機/平板/桌機版面時會整個重建）──
 function build() {
@@ -69,7 +108,7 @@ function build() {
   ctx = gsap.context((self) => {
     const q = gsap.utils.selector(root.value)
     const tileEls = q('.tile')
-    const floats = q('.tile .float')
+    const floatEls = q('.tile .float')
     const vh = (n) => () => (n * window.innerHeight) / 100
 
     // 進場前先藏起來
@@ -107,21 +146,18 @@ function build() {
     if (reduced) return
 
     if (device.value !== 'desktop') {
-      // 手機、平板：沒有滑鼠，每張圖各自緩慢漂浮
-      ;[...floats, ...q('.hero-float')].forEach((node, i) => {
-        gsap.to(node, {
-          x: gsap.utils.random(-5, 5),
-          y: gsap.utils.random(-10, -5),
-          duration: gsap.utils.random(2.6, 4),
-          ease: 'sine.inOut',
-          yoyo: true,
-          repeat: -1,
-          delay: -i * 0.7,
-        })
+      // 手機、平板：沒有滑鼠，每張圖各自緩慢漂浮（startFloats()，進場播完才開始）
+      // 開場區捲出畫面（照片都已經淡出）就暫停，捲回來再繼續
+      ScrollTrigger.create({
+        trigger: root.value,
+        start: 'top bottom',
+        end: 'bottom bottom',
+        onToggle: (st) => setFloatsActive(st.isActive),
       })
+      self.add(() => () => (floats = [])) // ctx.revert() 會把漂浮動畫一起清掉
     } else {
       // 電腦：滑鼠視差，以主圖為中心，所有照片往滑鼠方向輕微移動，景深越大動越多
-      const movers = [...floats, ...q('.hero-float')].map((node, i) => ({
+      const movers = [...floatEls, ...q('.hero-float')].map((node, i) => ({
         d: tiles.value[i]?.d ?? 10,
         x: gsap.quickTo(node, 'x', { duration: 0.9, ease: 'power3' }),
         y: gsap.quickTo(node, 'y', { duration: 0.9, ease: 'power3' }),
@@ -138,28 +174,42 @@ function build() {
       self.add(() => () => window.removeEventListener('mousemove', onMouse))
     }
   }, root.value)
+  // 切換版面重建時，進場早就播完了就直接開始漂浮（要在 ctx 指定好之後才呼叫）
+  startFloats()
 }
 
 // ── 進場：背景 → 主圖 → 標題 → 周圍照片一張張出現 → 捲動提示 ──
-function playEnter() {
+// 照片只動 autoAlpha、scale、y：不做 filter: blur() 補間（每格都要重算模糊，手機會掉格）
+async function playEnter() {
   if (entered) return
   entered = true
   ScrollTrigger.refresh() // 封面打開前 body 是鎖住的，重新量一次位置
   const q = gsap.utils.selector(root.value)
   if (reduced) {
     gsap.set([q('.stage'), q('.hero-img'), q('.tile img'), q('.title > *'), q('.hint')], { autoAlpha: 1 })
+    entryDone = true
+    collageDone.resolve()
     return
   }
+  // 等照片解碼好再開始，最多等 0.3 秒（這時封面還蓋在上面淡出中，看不出來）；解碼失敗或太慢都不等
+  await Promise.race([decoding, new Promise((r) => setTimeout(r, 300))])
   ctx.add(() => {
     gsap
-      .timeline({ defaults: { ease: 'expo.out' } })
+      .timeline({
+        defaults: { ease: 'expo.out' },
+        onComplete: () => {
+          entryDone = true
+          startFloats()
+          collageDone.resolve()
+        },
+      })
       .to(q('.stage'), { autoAlpha: 1, duration: 1, ease: 'power1.out' })
-      .fromTo(q('.hero-img'), { autoAlpha: 0, scale: 1.1, filter: 'blur(10px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: 1.8 }, 0.4)
+      .fromTo(q('.hero-img'), { autoAlpha: 0, scale: 1.1 }, { autoAlpha: 1, scale: 1, duration: 1.8 }, 0.4)
       .fromTo(q('.title > *'), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 1.2, stagger: 0.15, ease: 'power3.out' }, 0.9)
       .fromTo(
         q('.tile img'),
-        { autoAlpha: 0, y: 28, scale: 0.9, filter: 'blur(6px)' },
-        { autoAlpha: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 1.5, stagger: { each: 0.1, from: 'random' } },
+        { autoAlpha: 0, y: 28, scale: 0.9 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 1.5, stagger: { each: 0.1, from: 'random' } },
         1.2,
       )
       .fromTo(q('.hint'), { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 1, ease: 'power2.out' }, '-=0.8')
@@ -169,6 +219,7 @@ function playEnter() {
 watch(() => props.active, (v) => v && playEnter())
 watch(device, async () => {
   await nextTick() // 等 Vue 換好版面再重建動畫
+  startDecode()
   build()
   if (entered) {
     const q = gsap.utils.selector(root.value)
@@ -177,6 +228,7 @@ watch(device, async () => {
 })
 
 onMounted(() => {
+  startDecode()
   build()
   if (props.active) playEnter()
 })
