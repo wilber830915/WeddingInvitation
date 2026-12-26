@@ -9,6 +9,7 @@ import EventInfo from './components/EventInfo.vue'
 import MusicToggle from './components/MusicToggle.vue'
 import FloralDivider from './components/FloralDivider.vue'
 import config from './config.js'
+import { coverDone } from './data/intro.js'
 
 const opened = ref(false)
 const coverVisible = ref(true)
@@ -30,6 +31,11 @@ function openInvitation() {
   opened.value = true
   document.body.classList.remove('locked')
 }
+// 緞帶整個飄走：移除封面，通知 main.js（拼貼進場也播完後，才在背景抓其他照片）
+function closeCover() {
+  coverVisible.value = false
+  coverDone.resolve()
+}
 </script>
 
 <template>
@@ -38,7 +44,7 @@ function openInvitation() {
     v-if="coverVisible"
     @pulled="playMusic"
     @open="openInvitation"
-    @done="coverVisible = false"
+    @done="closeCover"
   />
   <MusicToggle ref="music" :src="config.music" />
 

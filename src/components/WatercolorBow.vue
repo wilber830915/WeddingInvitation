@@ -260,14 +260,13 @@ defineExpose({ draw, ready, progress: () => cur })
 
 <template>
   <svg ref="svg" class="wbow" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <defs>
-      <filter id="bow-shadow" x="-10%" y="-10%" width="120%" height="120%">
-        <feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#516aa2" flood-opacity=".28" />
-      </filter>
-    </defs>
+    <!-- defs 放切片用的 clipPath（程式動態加進來） -->
+    <defs />
+    <!-- 不加陰影濾鏡：緞帶每一格都在變形，濾鏡（feDropShadow、CSS drop-shadow 都一樣）會讓整個畫面每格重算模糊，
+         手機上掉到約 30fps -->
     <g stroke="#6283bd" stroke-width=".9" stroke-linejoin="round">
-      <g data-g="bands" filter="url(#bow-shadow)" />
-      <g data-g="bow" filter="url(#bow-shadow)" />
+      <g data-g="bands" />
+      <g data-g="bow" />
     </g>
   </svg>
 </template>

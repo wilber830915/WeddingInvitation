@@ -7,6 +7,7 @@
 //  - 縮成長邊 1280px、轉成 WebP，存到 public/photos/，檔名沿用原檔名
 //    例如 Image/IMG_0295.HEIC → public/photos/IMG_0295.webp
 //  - 另外做一張 240px 的小縮圖到 public/photos/thumbs/（地圖旁的地點清單用）
+//  - 再做一張寬 480px、保持原比例的中尺寸圖到 public/photos/medium/（開場拼貼周圍的小圖用）
 //  - 已經轉過、而且原檔沒改過的照片會跳過，所以重跑很快
 //
 //  也可以指定其他資料夾：npm run photos -- 來源資料夾 輸出資料夾
@@ -28,12 +29,22 @@ fs.mkdirSync(outDir, { recursive: true })
 const thumbDir = path.join(outDir, 'thumbs')
 fs.mkdirSync(thumbDir, { recursive: true })
 const THUMB = 240 // 縮圖邊長（正方形裁切）
+const mediumDir = path.join(outDir, 'medium')
+fs.mkdirSync(mediumDir, { recursive: true })
+const MEDIUM = 480 // 中尺寸圖寬度（不裁切，保持原比例）
 
 // 從轉好的大圖做縮圖；縮圖比大圖新就跳過
 async function makeThumb(big) {
   const thumb = path.join(thumbDir, path.basename(big))
   if (fs.existsSync(thumb) && fs.statSync(thumb).mtimeMs >= fs.statSync(big).mtimeMs) return
   await sharp(big).resize(THUMB, THUMB, { fit: 'cover', position: 'attention' }).webp({ quality: 70 }).toFile(thumb)
+}
+
+// 從轉好的大圖做中尺寸圖（寬 480px、保持原比例）；中尺寸圖比大圖新就跳過
+async function makeMedium(big) {
+  const out = path.join(mediumDir, path.basename(big))
+  if (fs.existsSync(out) && fs.statSync(out).mtimeMs >= fs.statSync(big).mtimeMs) return
+  await sharp(big).resize({ width: MEDIUM, withoutEnlargement: true }).webp({ quality: 72 }).toFile(out)
 }
 
 const files = fs.readdirSync(srcDir).filter((f) => /\.(heic|heif|jpe?g|png)$/i.test(f)).sort()
@@ -49,6 +60,7 @@ for (const file of files) {
     skipped++
     totalKB += fs.statSync(out).size / 1024
     await makeThumb(out)
+    await makeMedium(out)
     continue
   }
 
@@ -64,6 +76,7 @@ for (const file of files) {
     .toFile(out)
 
   await makeThumb(out)
+  await makeMedium(out)
   const kb = fs.statSync(out).size / 1024
   totalKB += kb
   made++
