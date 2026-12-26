@@ -192,8 +192,8 @@ onBeforeUnmount(() => {
     <!-- 盒蓋：底色、外框、繡球花（進主畫面時淡出） -->
     <div ref="lid" class="lid">
       <div class="frame"></div>
-      <img :ref="(n) => (corners[0] = n)" class="corner tl" :src="'decor/hydrangea-white-purple.webp'" alt="" />
-      <img :ref="(n) => (corners[1] = n)" class="corner br" :src="'decor/hydrangea.webp'" alt="" />
+      <img :ref="(n) => (corners[0] = n)" class="corner tl" :src="'decor/cover/hydrangea-white-purple.webp'" alt="" />
+      <img :ref="(n) => (corners[1] = n)" class="corner br" :src="'decor/cover/hydrangea.webp'" alt="" />
     </div>
 
     <!-- 水彩蝴蝶結和十字綁帶（蓋滿整個封面，結在 --bow-y） -->
@@ -247,11 +247,11 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-sm);
   pointer-events: none;
 }
-/* 圖片是白底，multiply 讓白色在淺色背景上變透明 */
+/* 封面專用的透明背景小圖（scripts/make-cover-decor.mjs 從白底原圖產生，寬 900px）；
+   不用 mix-blend-mode: multiply，動畫時才不用每格做混合運算 */
 .corner {
   position: absolute;
   width: min(72vw, 440px);
-  mix-blend-mode: multiply;
   pointer-events: none;
 }
 .corner.tl { top: max(-20vw, -130px); left: max(-22vw, -140px); rotate: 8deg; }
